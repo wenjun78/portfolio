@@ -227,4 +227,4 @@ for i, g in enumerate(gestures):
         st.caption(translations[g])
 
 st.markdown("---")
-st.markdown("**WQF7006 Computer Vision** — Group 13, Universiti Malaya")
+st.markdown("**Malaysian Sign Language Recognition** — Collaborative project")
