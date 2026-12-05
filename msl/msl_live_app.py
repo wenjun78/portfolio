@@ -654,7 +654,7 @@ HTML_TEMPLATE = '''
         
         <!-- Footer -->
         <div class="footer">
-            <p><strong>WQF7006 Computer Vision</strong> — Group 13, Universiti Malaya</p>
+            <p><strong>Malaysian Sign Language Recognition</strong> — Collaborative project</p>
             <p style="margin-top: 5px;">MediaPipe Holistic • BiLSTM Model • PyTorch</p>
         </div>
     </div>
