@@ -198,4 +198,4 @@ with col2:
     st.markdown("🔵 Blue = Right Hand")
 
 st.markdown("---")
-st.markdown("**WQF7006 Computer Vision** — Group 13, Universiti Malaya")
+st.markdown("**Malaysian Sign Language Recognition** — Collaborative project")
