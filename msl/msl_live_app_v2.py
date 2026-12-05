@@ -411,7 +411,7 @@ HTML_TEMPLATE = '''
         </div>
     </div>
     
-    <div class="footer"><strong>WQF7006 Computer Vision</strong> — Group 13, Universiti Malaya</div>
+    <div class="footer"><strong>Malaysian Sign Language Recognition</strong> — Collaborative project</div>
 </div>
 
 <script>
