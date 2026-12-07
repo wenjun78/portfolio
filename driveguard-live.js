@@ -1,10 +1,10 @@
 // DriveGuard figures on this site follow the champion model that is scoring the fleet.
-// The driveguard repository's daily workflow rewrites app_snapshot/model.json on main whenever the
-// champion version changes; this script reads that file and fills every [data-dg] element. The text
+// The driveguard repository's daily workflow publishes app_snapshot/model.json and overview.json on the snapshot branch after each successful run;
+// this script reads those files and fills every [data-dg] element. The text
 // already in the page is the fallback (it is refreshed by the same workflow), so nothing breaks offline.
 // Keys mirror scripts/refresh_docs.py in the repository.
 (() => {
-  const BASE = "https://raw.githubusercontent.com/wenjun78/driveguard/main/app_snapshot/";
+  const BASE = "https://raw.githubusercontent.com/wenjun78/driveguard/snapshot/app_snapshot/";
   const EPOCH = Date.UTC(1970, 0, 1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dmy = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
