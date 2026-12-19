@@ -4,11 +4,15 @@
 
 ![](https://user-images.githubusercontent.com/74038190/240906093-9be4d344-6782-461a-b5a6-32a07bf7b34e.gif)
 
-## About Me 👦
+## About Wen Jun
 
-👋 Hi, I'm Wen Jun — an AI Engineer working on LLM-powered knowledge systems and enterprise-scale data pipelines at Lenovo, with a background spanning machine learning, statistics, and data engineering. I enjoy building end-to-end systems: from raw data through models to working applications people can actually use.
+Wen Jun Lau is an AI System Engineer at Lenovo Malaysia. His [portfolio](https://wenjun78.github.io/portfolio/) covers production AI, independent engineering projects and applied research.
 
-Current focus: LLM/RAG systems, multi-agent orchestration, computer vision, and reinforcement learning applied to real decision problems.
+- **Lenovo** · In production since October 2026, the NL-to-SQL assistant lets teams query 13M+ customer records across 60+ tables and 720+ fields. Intent routing reduced sequential LLM calls from 6–7 to 2 per query (67–71%). OpenAI’s text-embedding-3-small and pgvector retrieve relevant schema definitions. Automated tests cover SQL, regional access and field masking across 50+ cases.
+- **AI services and data engineering** · Wen Jun fine-tuned 7B-class models using LoRA and 4-bit QLoRA, served models with vLLM and deployed services on Kubernetes. A Langflow assistant made Jira and Confluence changes searchable within 30 seconds. A separate Copilot Studio evaluation covered 100+ questions. He also managed 60+ production pipelines using Kafka, Flink, PostgreSQL and Apache Doris.
+- **Tycheverse** · An Isolation Forest–LSTM ensemble achieved 94.5% F1 on held-out transactions. Wen Jun tracked experiments in MLflow and deployed the model with Docker and FastAPI. Separate A/B tests of targeted campaigns showed a 15 percentage point increase in conversion.
+- **Ministry of Education, Brunei Darussalam** · Wen Jun co-led three national studies and built three Power BI dashboards for 100+ stakeholders.
+- **Independent research with Universiti Brunei Darussalam** · Mortgage risk, medical imaging and cardiac triage. The [case studies](https://wenjun78.github.io/portfolio/#work) give the datasets, comparisons and limitations.
 
 ## Live Demos :rocket:
 
@@ -16,10 +20,11 @@ Click and try them in your browser — no installation needed.
 
 ### Flagship
 
-- **[BI Copilot — Multi-agent Intelligent BI](https://wenjun78.github.io/portfolio/bicopilot.html)** ([source](https://github.com/wenjun78/bicopilot)) ([live app](https://bicopilot.onrender.com/) · [source](https://github.com/wenjun78/bicopilot)) (LangGraph, semantic layer, hybrid BM25 + pgvector / Milvus RAG with reranking, sqlglot guard, FastAPI, React, A2A) — natural-language questions become governed SQL over a real e-commerce warehouse (Olist, 99k Brazilian orders): planner / SQL / analyst / critic agents, clarifying questions for ambiguous metrics, relative time against an as-of date, "how this was calculated" on every answer, a fast path that skips the model when the semantic layer understands the question, a guarded SQL console, a data dictionary with a join map, downloads, pasted PDF or screenshot context, role-based masking, a 60-question execution-accuracy eval and a full per-step trace. The deterministic path scores 100 % and sets the floor for the model path.
-- **[DriveGuard — End-to-end ML Engineering on Databricks](https://wenjun78.github.io/portfolio/driveguard.html)** ([live console](https://driveguard-kf09.onrender.com/) · [source](https://github.com/wenjun78/driveguard)) (PySpark, Delta, Unity Catalog, MLflow, XGBoost, Databricks Asset Bundles, GitHub Actions) — predictive drive-failure alerts on real hardware telemetry (Backblaze's daily SMART snapshots of ~300k production drives): medallion tables, a 30-day label that respects right-censoring, a time-ordered evaluation with horizon-long gaps, an XGBoost ranker measured at a fixed alert budget (recall, precision, lead time, false alerts) against the operator rule, a champion/challenger gate, daily alerts with TreeSHAP reason codes, PSI and matured-label monitoring, and condition-triggered retraining in a serverless daily job. Runs on Databricks Free Edition and on a laptop.
-- **[Ask WJ — Source-grounded Personal AI Assistant](https://wenjun78.github.io/portfolio/ask-wj.html)** ([live app](https://ask-wj.onrender.com/) · [source](https://github.com/wenjun78/ask_wj)) (FastAPI, hybrid BM25 + embedding retrieval, RRF, PostgreSQL, SSE) — an end-to-end, auditable RAG application with cited answers, an owner dashboard, prompt versioning, privacy and rate-limit controls, retrieval evaluation fixtures and automated CI checks. Case study documents current limitations; no unverified user metrics or live deployment claims.
-- **[MOLOA — Multi-Agent Loan Origination & Lifecycle Decisioning](https://wenjun78.github.io/portfolio/moloa.html)** ([interactive demo](https://wenjun78.github.io/MOLOA/demo/moloa_demo.html) · [source](https://github.com/wenjun78/MOLOA)) (PyTorch, XGBoost) — Independent applied AI/ML research: a multi-agent AI system scoring 50,000 real Freddie Mac mortgages across origination, monitoring, and distress review — learned attention routing, causal treatment-effect modelling, and honestly reported negative results.
+- **[BI Copilot](https://wenjun78.github.io/portfolio/bicopilot.html)** ([live app](https://bicopilot.onrender.com/) · [source](https://github.com/wenjun78/bicopilot)) — A LangGraph, FastAPI and React assistant answers questions about 99,441 Olist orders. Its compiler covers 19 business metrics. An LLM handles other queries using definitions retrieved through BM25 and vector search with reciprocal rank fusion. The system matched **43 of 45 held-out results (96%)**, compared with **22 of 45 (49%)** for the compiler alone. In two separate 60-question development runs, protecting valid SQL from rewrites cut p95 latency by **56%** (16.9 to 7.4 seconds) and estimated cost per question by **42%** (US$0.031 to US$0.018).
+- **[DriveGuard](https://wenjun78.github.io/portfolio/driveguard.html)** ([fleet console](https://wenjun78.github.io/portfolio/driveguard-console/) · [source](https://github.com/wenjun78/driveguard)) — XGBoost ranked failure risk in a sample of **33,144 Backblaze drives**. With daily alerts capped at 0.5% of active drives during a 90-day test, it flagged **85 of 120 failures (71%)** in the preceding 30 days. The SMART rule flagged **6 of 120 (5%)**. Median warning time among detected failures rose from **8 to 18 days**. Databricks handles drift monitoring and retraining, MLflow tracks model versions in Unity Catalog and TreeSHAP explains alerts.
+- **[Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html)** ([live app](https://ask-wj.onrender.com/) · [source](https://github.com/wenjun78/ask_wj)) — A personal AI assistant combines keyword and vector search, checks relevance and cites the notes behind its answers. An owner dashboard shows retrieved passages, prompt versions and feedback.
+- **[MOLOA](https://wenjun78.github.io/portfolio/moloa.html)** ([interactive demo](https://wenjun78.github.io/MOLOA/demo/moloa_demo.html) · [source](https://github.com/wenjun78/MOLOA)) — Five XGBoost agents and a PyTorch router assess mortgage risk. The origination benchmark compared **10 architectures on 50,000 Freddie Mac loans**. After correcting label leakage, six months of loan history raised Cox concordance from **0.803 to 0.836**. The highest-risk 5% accounted for **37% of defaults** in the next 18 months.
+  - A separate observational analysis pooled **399,996 mortgages** originated in 2018–2025. After inverse probability weighting, the share current or paid off was **10.7 percentage points higher** for trial-plan entrants than controls at six months (2,567 entrants) and **6.1 points higher** at twelve months (2,074 entrants, 95% CI 3.9–8.3). Unmeasured differences between groups may explain part of the association.
 - **[RefVision — Referee Signal Recognition](https://wenjun78.github.io/FIFA/RefVision/docs/refvision.html)** (MediaPipe, JavaScript) — a camera reads the referee's signals (free kicks, penalty, advantage, VAR, cards) and logs each decision in real time — fully on-device, no cloud, no LLM.
 - **[Penalty Save Simulation](https://wenjun78.github.io/FIFA/PenaltySaver/vr_penalty_saver.html)** (Three.js, WebXR) — first-person VR goalkeeper simulation with physics-based ball flight and research-calibrated penalty-anticipation cues.
 
@@ -33,7 +38,7 @@ A collection of applied AI and machine learning projects covering computer visio
 
 **[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/medvqa)**
 
-Developed and evaluated a medical visual question-answering approach combining medical images and natural-language questions to predict clinically relevant answers.
+Wen Jun co-developed a system that answers questions about medical images.
 
 - Compared a *ResNet50–Transformer* baseline against a biomedical vision-language model based on *BiomedCLIP*.
 - Evaluated performance using the *SLAKE* dataset, including **1,061 English-language test question-answer pairs**.
@@ -47,8 +52,6 @@ Developed and evaluated a medical visual question-answering approach combining m
 **Deep Learning | Computer Vision | Sequence Modelling**
 
 **[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/gesture)**
-
-[![Malaysian Sign Language Recognition — live webcam demo](assets/malaysian_sign_language_portfolio.png)](https://huggingface.co/spaces/wenjun78/gesture)
 
 Developed a sign-language recognition model that converts sequences of human body, hand and facial landmarks into gesture predictions.
 
@@ -84,10 +87,10 @@ Developed a deep learning comparison study for classifying microscopic blood-cel
 
 - Compared *VGG16, DenseNet121, EfficientNetB3* and *ConvNeXt-Tiny* across **8 blood-cell classes**.
 - Achieved **96.78% test accuracy** and **96.65% macro F1** with *VGG16* on **2,140 test images**.
-- Applied *Grad-CAM* heatmaps and counterfactual explanations to examine model predictions.
+- Used *Grad-CAM++* and *LIME* to explain VGG16 predictions.
 - Evaluated classification performance using precision, recall, F1 and ROC/PR curves.
 
-**Technologies:** Python, TensorFlow, Keras, CNNs, Grad-CAM, Counterfactual Explainability
+**Technologies:** Python, TensorFlow, Keras, VGG16, Grad-CAM++, LIME
 
 ### 5. [Bone Fracture Detection and Classification Using YOLO12](https://huggingface.co/spaces/wenjun78/bonefracture)
 
@@ -98,7 +101,7 @@ Developed a deep learning comparison study for classifying microscopic blood-cel
 Developed a YOLO-based object detection approach to locate and classify bone-fracture patterns in medical images.
 
 - Trained *YOLO12n* on the **1,539-image HBFMID dataset**, covering **10 classes**, including healthy and fracture categories.
-- Achieved **94.09% mAP@50**, **50.02% mAP@50–95** and **96.12% precision** on the **64-image test set**.
+- Achieved **94.1% mAP@50**, **50.02% mAP@50–95** and **96.12% precision** on the **64-image test set**.
 - Evaluated per-class performance, detection confidence and predicted bounding boxes.
 - Visualised fracture detections to assess localisation and classification quality.
 
@@ -110,7 +113,9 @@ Developed a YOLO-based object detection approach to locate and classify bone-fra
 
 [Explore the publications page](https://wenjun78.github.io/portfolio/publications.html) for the peer-reviewed article, research summary, DOI and citation download.
 
-Lau, W., Abdul Rahman, H. (2026). *Predicting academic performance through machine learning: integrating demographic, psychological, and behavioral predictors using explainable AI.* Asia Pacific Education Review. [doi:10.1007/s12564-026-10124-y](https://doi.org/10.1007/s12564-026-10124-y)
+Lau, W. J., & Abdul Rahman, H. (2026). *Predicting academic performance through machine learning: integrating demographic, psychological, and behavioral predictors using explainable AI.* Asia Pacific Education Review. [doi:10.1007/s12564-026-10124-y](https://doi.org/10.1007/s12564-026-10124-y)
+
+Wen Jun led the analysis of **3,639 students** across **20 model configurations**. XGBoost with oversampling achieved **73.1% F1** and **94.6% ROC-AUC**.
 
 ## Dashboards & Analytics :bar_chart:
 
@@ -119,7 +124,7 @@ Lau, W., Abdul Rahman, H. (2026). *Predicting academic performance through machi
 - **Education Statistics 2022–2024** — Ministry of Education, Brunei
 - **Employer Satisfaction Survey 2022–2023** — Ministry of Education, Brunei
 - **Graduate Employment Study 2022–2024** — Ministry of Education, Brunei
-- **User Monetisation & Marketing ROI Dashboard** — BPO
+- **User Monetisation & Marketing ROI Dashboard** — Tycheverse, Malaysia
 
 These summaries describe internal work; employer dashboards and source datasets are not publicly shared.
 
@@ -129,17 +134,14 @@ Additional work in reinforcement learning, predictive modelling, experimentation
 
 ### Clinical Decision Support (Research)
 
-#### ACS Triage Reinforcement Learning Agent
+#### ACS Triage & Reinforcement Learning
 
-**Reinforcement Learning | Clinical Risk Modelling | Research Project**
+The study examined how well models predicted discharge, observation or admission for **17,692 visits from 9,213 patients**. Five-fold cross-validation kept all visits from a given patient together.
 
-Explored reinforcement learning for recommending patient disposition following acute coronary syndrome (ACS) triage using structured clinical information.
+- Adding *Bio_ClinicalBERT* embeddings to 180 structured features raised random forest accuracy from **80.1% to 84.6%** and macro F1 from **0.747 to 0.778**.
+- A separate safety-weighted **Double DQN** penalised missed major adverse cardiac events. The accuracy and F1 figures above belong to the random forest. Both models are research prototypes.
 
-- Modelled **discharge, observation and admission** as possible decisions using clinical features such as vital signs, ECG findings and troponin results.
-- Applied *Deep Q-Network (DQN)* methods with safety-weighted rewards that penalise missed major adverse cardiac events (MACE).
-- Examined trade-offs between avoiding missed high-risk cases and unnecessary admissions. **Research prototype only, not a clinical decision tool.**
-
-**Technologies:** Python, PyTorch, Reinforcement Learning, DQN, Clinical Data Analysis
+**Technologies:** Python, PyTorch, Bio_ClinicalBERT, Random Forest, Double DQN
 
 ### Explainable AI
 
@@ -262,7 +264,7 @@ Analysed customer activity sequences to understand how users progressed through 
 
 **[📊 View Project Analysis](https://wenjun78.github.io/portfolio/project/anomaly/Anomaly%20Detection.html)**
 
-Compared statistical, machine learning and deep learning approaches for detecting unusual sales movements in a **366-day synthetic time series containing 57 labelled anomalies**.
+This demonstration uses a **366-day synthetic time series containing 57 labelled anomalies**. The Tycheverse transaction service was evaluated separately on held-out data.
 
 - Benchmarked **15+ detection approaches**, including *Isolation Forest, IQR, SVM* and *LSTM Autoencoder*, using precision, recall and F1 against synthetic anomaly labels.
 - The notebook reports **0.98 F1, 1.00 precision and 0.96 recall** for *LSTM Autoencoder*; these are experiment-specific results, not evidence of real-world production performance.
