@@ -49,7 +49,7 @@
           <li><b>Alert budget</b> — the top 0.5% of the fleet each day is flagged; that is the list an operator works.</li>
           <li><b>Matured</b> — a snapshot's outcomes are known only 30 days later; recall and precision here are real, not validation numbers.</li>
           <li><b>Reason codes</b> — per-alert TreeSHAP contributions from the booster: <i>why</i> this drive, today.</li>
-          <li><b>Replay</b> — Backblaze publishes history, so the daily job advances one data-day per real day; the fleet you see moves.</li>
+          <li><b>Replay</b> — The target date advances one day at a time. If Databricks pauses new runs, the console retains the previous snapshot until the job catches up.</li>
         </ul>
       </div>
     </div>

@@ -20,23 +20,23 @@ Click and try them in your browser — no installation needed.
 
 ### Flagship
 
-- **[BI Copilot](https://wenjun78.github.io/portfolio/bicopilot.html)** ([live app](https://bicopilot.onrender.com/) · [source](https://github.com/wenjun78/bicopilot)) — A LangGraph, FastAPI and React assistant answers questions about 99,441 Olist orders. Its compiler covers 19 business metrics. An LLM handles other queries using definitions retrieved through BM25 and vector search with reciprocal rank fusion. The system matched **43 of 45 held-out results (96%)**, compared with **22 of 45 (49%)** for the compiler alone. In two separate 60-question development runs, protecting valid SQL from rewrites cut p95 latency by **56%** (16.9 to 7.4 seconds) and estimated cost per question by **42%** (US$0.031 to US$0.018).
+- **[BI Copilot](https://wenjun78.github.io/portfolio/bicopilot.html)** ([live app](https://bicopilot.onrender.com/) · [source](https://github.com/wenjun78/bicopilot)) — A LangGraph, FastAPI and React assistant answers questions about 99,441 Olist orders. Its compiler covers 19 business metrics. An LLM handles other queries using definitions retrieved through BM25 and vector search with reciprocal rank fusion. The system matched **43 of 45 held-out results (96%)**, compared with **22 of 45 (49%)** for the compiler alone. Across two development runs of 60 questions each (50 with reference SQL), protecting valid SQL from rewrites cut p95 latency by **56%** (16.9 to 7.4 seconds) and estimated cost per question by **43.6%** (US$0.0312 to US$0.0176).
 - **[DriveGuard](https://wenjun78.github.io/portfolio/driveguard.html)** ([fleet console](https://wenjun78.github.io/portfolio/driveguard-console/) · [source](https://github.com/wenjun78/driveguard)) — XGBoost ranked failure risk in a sample of **33,144 Backblaze drives**. With daily alerts capped at 0.5% of active drives during a 90-day test, it flagged **85 of 120 failures (71%)** in the preceding 30 days. The SMART rule flagged **6 of 120 (5%)**. Median warning time among detected failures rose from **8 to 18 days**. Databricks handles drift monitoring and retraining, MLflow tracks model versions in Unity Catalog and TreeSHAP explains alerts.
 - **[Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html)** ([live app](https://ask-wj.onrender.com/) · [source](https://github.com/wenjun78/ask_wj)) — A personal AI assistant combines keyword and vector search, checks relevance and cites the notes behind its answers. An owner dashboard shows retrieved passages, prompt versions and feedback.
-- **[MOLOA](https://wenjun78.github.io/portfolio/moloa.html)** ([interactive demo](https://wenjun78.github.io/MOLOA/demo/moloa_demo.html) · [source](https://github.com/wenjun78/MOLOA)) — Five XGBoost agents and a PyTorch router assess mortgage risk. The origination benchmark compared **10 architectures on 50,000 Freddie Mac loans**. After correcting label leakage, six months of loan history raised Cox concordance from **0.803 to 0.836**. The highest-risk 5% accounted for **37% of defaults** in the next 18 months.
+- **[MOLOA](https://wenjun78.github.io/portfolio/moloa.html)** ([interactive demo](https://wenjun78.github.io/MOLOA/demo/moloa_demo.html) · [source](https://github.com/wenjun78/MOLOA)) — Five XGBoost agents and a PyTorch router assess mortgage risk. The origination benchmark compared **10 architectures on 50,000 Freddie Mac loans**. An independent reanalysis in December 2026 corrected label leakage in the 2025 project. Adding six months of loan history raised Cox concordance from **0.803 to 0.836**. The highest-risk 5% accounted for **37% of defaults** in the next 18 months.
   - A separate observational analysis pooled **399,996 mortgages** originated in 2018–2025. After inverse probability weighting, the share current or paid off was **10.7 percentage points higher** for trial-plan entrants than controls at six months (2,567 entrants) and **6.1 points higher** at twelve months (2,074 entrants, 95% CI 3.9–8.3). Unmeasured differences between groups may explain part of the association.
 - **[RefVision — Referee Signal Recognition](https://wenjun78.github.io/FIFA/RefVision/docs/refvision.html)** (MediaPipe, JavaScript) — a camera reads the referee's signals (free kicks, penalty, advantage, VAR, cards) and logs each decision in real time — fully on-device, no cloud, no LLM.
 - **[Penalty Save Simulation](https://wenjun78.github.io/FIFA/PenaltySaver/vr_penalty_saver.html)** (Three.js, WebXR) — first-person VR goalkeeper simulation with physics-based ball flight and research-calibrated penalty-anticipation cues.
 
 ## Selected AI & Machine Learning Projects
 
-A collection of applied AI and machine learning projects covering computer vision, deep learning, multimodal AI, model evaluation and explainable AI. Each project has a corresponding Hugging Face live demo.
+The [healthcare project index](healthcare/README.md) summarises the five evaluations in medical imaging and cardiac triage. Each project documents its sample, comparison, results and limitations.
 
 ### 1. [Medical Visual Question Answering with BiomedCLIP](https://huggingface.co/spaces/wenjun78/medvqa)
 
 **Multimodal AI | Vision-Language Models**
 
-**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/medvqa)**
+**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/medvqa)** · [Methods and results](healthcare/medical-vqa/README.md)
 
 Wen Jun co-developed a system that answers questions about medical images.
 
@@ -66,7 +66,7 @@ Developed a sign-language recognition model that converts sequences of human bod
 
 **Medical Imaging | CNNs | Explainable AI**
 
-**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/pneumonia_detection)**
+**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/pneumonia_detection)** · [Methods and results](healthcare/pneumonia-xai/README.md)
 
 Developed and compared deep learning models to classify chest X-ray images as normal or pneumonia, with explainable AI techniques to visualise model predictions.
 
@@ -81,7 +81,7 @@ Developed and compared deep learning models to classify chest X-ray images as no
 
 **Image Classification | Deep Learning | XAI**
 
-**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/blood_cell)**
+**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/blood_cell)** · [Methods and results](healthcare/blood-cell-xai/README.md)
 
 Developed a deep learning comparison study for classifying microscopic blood-cell images into eight categories, with a focus on model performance and interpretability.
 
@@ -96,7 +96,7 @@ Developed a deep learning comparison study for classifying microscopic blood-cel
 
 **Object Detection | Medical Imaging**
 
-**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/bonefracture)**
+**[🤗 Try the Hugging Face Demo](https://huggingface.co/spaces/wenjun78/bonefracture)** · [Methods and results](healthcare/fracture-detection/README.md)
 
 Developed a YOLO-based object detection approach to locate and classify bone-fracture patterns in medical images.
 
@@ -134,7 +134,7 @@ Additional work in reinforcement learning, predictive modelling, experimentation
 
 ### Clinical Decision Support (Research)
 
-#### ACS Triage & Reinforcement Learning
+#### [ACS Triage & Reinforcement Learning](healthcare/cardiac-triage/README.md)
 
 The study examined how well models predicted discharge, observation or admission for **17,692 visits from 9,213 patients**. Five-fold cross-validation kept all visits from a given patient together.
 

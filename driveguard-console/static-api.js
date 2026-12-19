@@ -36,6 +36,30 @@
     }
   }
   const state=resolve();
+
+  // A handled Databricks pause can be a successful workflow with no export.
+  // Fetch the actual outcome in parallel. The snapshot stays usable without the API.
+  async function lastRefresh() {
+    const signal=AbortSignal.timeout(3500);
+    async function get(path) {
+      const r=await fetch(REPO+path,{cache:"no-cache",signal});
+      if(!r.ok)throw new Error("Workflow status unavailable");
+      return r.json();
+    }
+    try {
+      const runs=await get("actions/runs?branch=main&status=completed&per_page=10");
+      const run=runs.workflow_runs.find(r=>r.path===".github/workflows/daily.yml");
+      if(!run)return "";
+      if(run.conclusion==="failure")return "The last daily run failed. Check Pipeline status for details.";
+      if(run.conclusion!=="success")return "";
+      const {jobs}=await get("actions/runs/"+run.id+"/jobs");
+      if(jobs.some(j=>j.name.startsWith("Databricks paused")&&j.conclusion==="success")){
+        return "Refresh paused. Databricks temporarily disabled new jobs. The daily schedule will retry automatically.";
+      }
+    }catch(_){ /* The export timestamp remains authoritative when GitHub is unavailable. */ }
+    return "";
+  }
+  const refresh=lastRefresh();
   const hex=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
   async function drive(s,serial){
     const data=s.split?await json(s.base+"drives/"+hex(serial)+".json"): (await json(s.base+"drives.json"))[serial];
@@ -58,8 +82,11 @@
     let data;
     if(route==="status"){
       const age=Math.max(0,Math.floor((Date.now()-Date.parse(s.manifest.generated_at))/86400000));
+      const status=await refresh;
+      const note=s.local?"Using the bundled historical snapshot.":"Showing the last published Databricks replay.";
+      const ageNote=Number.isFinite(age)&&age>1?" This export is "+age+" days old.":"";
       data={as_of:s.manifest.as_of,generated_at:s.manifest.generated_at,primary:"snapshot",
-        note:"Published Databricks replay snapshot · "+(s.local?"bundled fallback · ":"")+"no running web server. "+(age>1?"Data is "+age+" days old; check the pipeline workflow for refresh status.":"Refreshed after successful pipeline execution.")};
+        note:[status||((age>1)?"Refresh delayed. Check Pipeline status for details.":""),note+ageNote].filter(Boolean).join(" ")};
     }else if(route==="alerts"){
       const all=s.split?null:await json(s.base+"alerts.json");
       const dates=s.split?s.manifest.dates:Object.keys(all).sort();
