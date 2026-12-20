@@ -2,7 +2,7 @@
 
 [Hugging Face demo](https://huggingface.co/spaces/wenjun78/medvqa) · [Evaluation results](../../AI/results_3.json) · [Model comparison](../../AI/model_comparison.png)
 
-Wen Jun co-developed a system that answers questions about medical images. The experiment compared a ResNet50–Transformer baseline, a BiomedCLIP-based vision–language model and a weighted ensemble on the same **1,061 English question–answer pairs** from the SLAKE test set.
+Wen Jun independently developed a system that answers questions about medical images. The experiment compared a ResNet50–Transformer baseline, a BiomedCLIP-based vision–language model and a weighted ensemble on the same **1,061 English question–answer pairs** from the SLAKE test set.
 
 ## How often did the answer match?
 
