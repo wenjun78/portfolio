@@ -94,7 +94,9 @@ async function checkEngine(engine, site) {
 
 async function checkPage() {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.ASK_CHROME || undefined, args: process.env.ASK_CHROME ? ["--no-sandbox"] : [] });
+  // The full browser in its headless mode, not the cut-down headless shell: it draws the page as a visitor's does.
+  const local = process.env.ASK_CHROME;
+  const browser = await chromium.launch(local ? { headless: true, executablePath: local, args: ["--no-sandbox"] } : { headless: true, channel: "chromium" });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-US", userAgent: AGENT });
     const page = await context.newPage();
@@ -145,6 +147,7 @@ async function checkPage() {
       say("page: asked \"" + question + "\" and had the whole answer after " + ((Date.now() - began) / 1000).toFixed(1) + " s");
       say("      " + answer.replace(/\s+/g, " ").slice(0, 160) + "…");
     }
+    await sleep(1500); // let the last frame of the answer and the scroll settle before the picture
     await page.screenshot({ path: "ask-live.png" });
     if (process.argv.includes("--shot-in-log")) {
       const picture = (await page.screenshot({ type: "jpeg", quality: 72 })).toString("base64");
