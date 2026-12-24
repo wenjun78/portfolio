@@ -4,6 +4,8 @@
 //
 //     node .github/scripts/ask-smoke.cjs          files, engine access rules, the page connecting (no model call)
 //     node .github/scripts/ask-smoke.cjs --ask    also asks the first starter question and waits for the answer
+//     ... --shot-in-log                           also writes the screenshot into the log, as base64 lines between
+//                                                 two marker lines, for reading it where artifacts cannot be fetched
 //
 // ASK_PAGE and ASK_CHROME exist for running it against a local copy.
 const assert = require("node:assert/strict");
@@ -144,6 +146,12 @@ async function checkPage() {
       say("      " + answer.replace(/\s+/g, " ").slice(0, 160) + "…");
     }
     await page.screenshot({ path: "ask-live.png" });
+    if (process.argv.includes("--shot-in-log")) {
+      const picture = (await page.screenshot({ type: "jpeg", quality: 72 })).toString("base64");
+      say("ASK-SHOT-BEGIN");
+      for (let at = 0; at < picture.length; at += 2000) say("ASK-SHOT " + picture.slice(at, at + 2000));
+      say("ASK-SHOT-END");
+    }
     assert.equal(errors.length, 0, errors.join("\n"));
     say("page: no errors in the console");
   } finally {

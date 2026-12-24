@@ -22,6 +22,10 @@ on:
         description: 'Also ask the live assistant its first starter question'
         type: boolean
         default: false
+      shot_in_log:
+        description: 'Also write the screenshot into the log'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -45,7 +49,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Published page and engine
         if: github.event_name != 'pull_request'
-        run: node .github/scripts/ask-smoke.cjs ${{ inputs.ask && '--ask' || '' }}
+        run: node .github/scripts/ask-smoke.cjs ${{ inputs.ask && '--ask' || '' }} ${{ inputs.shot_in_log && '--shot-in-log' || '' }}
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name != 'pull_request'
         with:
