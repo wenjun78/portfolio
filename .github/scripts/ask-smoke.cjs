@@ -3,7 +3,8 @@
 // real addresses can say that it works.
 //
 //     node .github/scripts/ask-smoke.cjs          files, engine access rules, the page connecting (no model call)
-//     node .github/scripts/ask-smoke.cjs --ask    also asks the first starter question and waits for the answer
+//     node .github/scripts/ask-smoke.cjs --ask    also asks the first starter question and waits for the answer,
+//                                                 here and on the engine's own page
 //     ... --shot-in-log                           also writes the screenshot into the log, as base64 lines between
 //                                                 two marker lines, for reading it where artifacts cannot be fetched
 //
@@ -130,7 +131,56 @@ async function timeAnswer(engine, question) {
   say("engine: asked directly, the reply opened after " + opened + " ms, its first words came after " + first + " ms and it finished after " + (Date.now() - began) + " ms");
 }
 
-async function checkPage() {
+// Both pages' policies forbid eval, which waitForFunction needs, so poll from out here instead.
+async function poll(page, expression, timeout, what) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    if (await page.evaluate(expression)) return;
+    assert(Date.now() < deadline, "timed out waiting for " + what);
+    await sleep(250);
+  }
+}
+
+const ANSWERED = "(() => { const b = document.querySelector('.turn .a-body'); return !!b && !b.hasAttribute('aria-busy'); })()";
+
+// For reading a screenshot where artifacts cannot be fetched: base64 lines in the log between two marker lines.
+async function shotInLog(page, tag) {
+  if (!process.argv.includes("--shot-in-log")) return;
+  const picture = (await page.screenshot({ type: "jpeg", quality: 72 })).toString("base64");
+  say(tag + "-BEGIN");
+  for (let at = 0; at < picture.length; at += 2000) say(tag + " " + picture.slice(at, at + 2000));
+  say(tag + "-END");
+}
+
+// The engine's own address still serves the first chat page, and that page is public too: an answer there must
+// not come with a request to judge it either.
+async function checkEnginePage(browser, engine) {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 860 }, locale: "en-US", userAgent: AGENT });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await page.goto(engine + "/?lang=en&try=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 180000 });
+    await poll(page, "!!document.querySelector('.starter') && !document.getElementById('quota').hidden", 120000, "the engine's own page");
+    const began = Date.now();
+    await page.locator(".starter").first().click();
+    await poll(page, ANSWERED, 180000, "an answer on the engine's own page");
+    await sleep(1500);
+    const answer = await page.locator(".turn .a-body").first().innerText();
+    assert(!(await page.locator(".turn .a-body.is-error").count()), "the engine's own page showed an error: " + answer);
+    assert(answer.length > 40, "the answer on the engine's own page is too short: " + answer);
+    assert(!/answer right|回答正确/.test(await page.locator("body").innerText()), "the engine's own page must not ask visitors whether an answer was right");
+    assert.equal(await page.locator(".turn button:not(.q-toggle)").count(), 0, "an answer on the engine's own page must not come with buttons to judge it");
+    assert.equal(errors.length, 0, errors.join("\n"));
+    say("engine's own page (" + engine + "): answered after " + ((Date.now() - began) / 1000).toFixed(1) + " s, and nobody is asked whether the answer was right");
+    await shotInLog(page, "ENGINE-SHOT");
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkPage(engine) {
   const { chromium } = require("playwright");
   // The full browser in its headless mode, not the cut-down headless shell: it draws the page as a visitor's does.
   const local = process.env.ASK_CHROME;
@@ -142,22 +192,16 @@ async function checkPage() {
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     page.on("response", (response) => { if (response.status() >= 400) errors.push(response.status() + " " + response.url()); });
-    // The page's policy forbids eval, which waitForFunction needs, so poll from out here instead.
-    const until = async (expression, timeout, what) => {
-      const deadline = Date.now() + timeout;
-      for (;;) {
-        if (await page.evaluate(expression)) return;
-        assert(Date.now() < deadline, "timed out waiting for " + what);
-        await sleep(250);
-      }
-    };
+    const until = (expression, timeout, what) => poll(page, expression, timeout, what);
 
-    // Wait for Pages to serve this commit's page.
+    // Wait for Pages to serve this commit's page. Pages lets a browser keep a page for ten minutes, so a copy
+    // taken a moment before the new one was published would be handed back on every later try, and a published
+    // page would be reported as missing. Each try therefore asks under an address this browser has not seen.
     const version = (read("index.html").match(/ask\.js\?v=([0-9a-f]+)/) || [])[1];
     let served = "";
     for (let attempt = 0; attempt < 60; attempt++) {
       errors.length = 0; // a page that Pages has not published yet is a 404, and not this page's fault
-      const response = await page.goto(PAGE + "?lang=en", { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => null);
+      const response = await page.goto(PAGE + "?lang=en&try=" + attempt + "-" + Date.now(), { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => null);
       served = response && response.ok() ? await response.text() : "";
       if (served.includes("ask.js?v=" + version)) break;
       await sleep(10000);
@@ -176,7 +220,7 @@ async function checkPage() {
       const began = Date.now();
       const question = await page.locator(".starter").first().textContent();
       await page.locator(".starter").first().click();
-      await until("(() => { const b = document.querySelector('.turn .a-body'); return !!b && !b.hasAttribute('aria-busy'); })()", 180000, "an answer");
+      await until(ANSWERED, 180000, "an answer");
       const answer = await page.locator(".turn .a-body").first().innerText();
       assert(!(await page.locator(".turn .a-body.is-error").count()), "the page showed an error: " + answer);
       assert(answer.length > 40, "the answer is too short: " + answer);
@@ -188,14 +232,10 @@ async function checkPage() {
     }
     await sleep(1500); // let the last frame of the answer and the scroll settle before the picture
     await page.screenshot({ path: "ask-live.png" });
-    if (process.argv.includes("--shot-in-log")) {
-      const picture = (await page.screenshot({ type: "jpeg", quality: 72 })).toString("base64");
-      say("ASK-SHOT-BEGIN");
-      for (let at = 0; at < picture.length; at += 2000) say("ASK-SHOT " + picture.slice(at, at + 2000));
-      say("ASK-SHOT-END");
-    }
+    await shotInLog(page, "ASK-SHOT");
     assert.equal(errors.length, 0, errors.join("\n"));
     say("page: no errors in the console");
+    if (ASK) await checkEnginePage(browser, engine);
   } finally {
     await browser.close();
   }
@@ -205,7 +245,7 @@ async function checkPage() {
   const { engine, site } = checkFiles();
   if (process.argv.includes("--files")) return;
   await checkEngine(process.env.ASK_ENGINE || engine, site);
-  await checkPage();
+  await checkPage(process.env.ASK_ENGINE || engine);
   if (ASK) await timeAnswer(process.env.ASK_ENGINE || engine, site.suggestions[0]);
   say("Ask page: all checks passed" + (ASK ? ", including a real question." : "."));
 })().catch((error) => {

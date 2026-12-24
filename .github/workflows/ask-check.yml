@@ -2,7 +2,7 @@
 # a real browser, which is the only place a page that calls another site under a strict policy can be proved to
 # work. A pull request gets the file checks only: its page is not published yet. On a push no question is asked,
 # so no model is called. Run it by hand with "ask" ticked to also ask the first starter question (usually a
-# kept answer, so usually free) and keep a screenshot of the result.
+# kept answer, so usually free), on this page and on the engine's own page, and keep a screenshot of the result.
 name: Ask page check
 on:
   push:

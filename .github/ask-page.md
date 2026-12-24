@@ -60,7 +60,8 @@ sentence at a time, as they arrive.
 2. `node .github/scripts/ask-stamp.cjs` gives each file its `?v=` in `index.html`, so a visitor never runs
    a new page with an old script.
 3. Push. `Ask page check` (`.github/workflows/ask-check.yml`) checks the files, then waits for Pages and opens
-   the published page in a browser. Run it by hand with "ask" ticked to also ask one starter question.
+   the published page in a browser. Run it by hand with "ask" ticked to also ask one starter question, here
+   and on the engine's own page (which must not ask visitors to judge an answer either).
 
 Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is
 changed in `ask_wj/site.json`; then run `python scripts/export_site.py ../portfolio/ask/site.js` there and
