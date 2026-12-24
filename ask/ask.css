@@ -1,0 +1,441 @@
+/* Ask Capy. The portfolio's colours and typefaces, set at night: forest green, firefly lime, Capy's tan.
+   Two layouts. From 980px the river fills the window and the chat sits to its right; below that the river is
+   a band across the top of the page, which shrinks to a strip once a conversation has started. */
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("fonts/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --night: #07110d;
+  --forest: #102018;
+  --paper: #f1f6ea;
+  --soft: #dfe8d8;
+  --mist: #a3b6a7;
+  --firefly: #c8ee73;
+  --firefly-ink: #14241d;
+  --capy: #b58a5a;
+  --danger: #ffb4a1;
+  --line: rgba(241, 246, 234, 0.15);
+  --display: "Space Grotesk", "Arial Narrow", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --body: "DM Sans", system-ui, -apple-system, "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --edge: clamp(20px, 3.4vw, 48px);
+  --mark: 34px;
+  --band: clamp(236px, 37svh, 330px);
+  --strip: 118px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--night); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--night);
+  color: var(--paper);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+.narrow-only { display: none; }
+::selection { background: var(--firefly); color: var(--firefly-ink); }
+:focus-visible { outline: 2px solid var(--firefly); outline-offset: 3px; border-radius: 4px; }
+
+.defs { position: absolute; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The river -------------------------------------------------------------------------------------------- */
+.scene { position: fixed; inset: 0; z-index: 0; background: var(--night); }
+.scene canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* The chat's side of the river is the dark bank: the scene carries on behind it, turned well down. */
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(7, 17, 13, 0) 41%, rgba(7, 17, 13, 0.78) 58%, rgba(7, 17, 13, 0.9) 100%);
+  pointer-events: none;
+}
+
+/* Top bar ---------------------------------------------------------------------------------------------- */
+.bar {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px var(--edge);
+  padding-top: calc(18px + env(safe-area-inset-top));
+  pointer-events: none;
+}
+.bar > * { pointer-events: auto; }
+/* Answers scroll up behind the buttons: a veil on the chat's side of the bar keeps the two apart. */
+.bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 44vw;
+  height: 104px;
+  background: linear-gradient(90deg, rgba(7, 17, 13, 0), rgba(7, 17, 13, 0.95) 24%);
+  -webkit-mask-image: linear-gradient(180deg, #000 56%, transparent);
+  mask-image: linear-gradient(180deg, #000 56%, transparent);
+  pointer-events: none;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand-mark { flex: none; width: 38px; height: 38px; }
+.brand:hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+.bar-actions { display: flex; align-items: center; gap: 8px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(7, 17, 13, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.pill:hover { border-color: rgba(200, 238, 115, 0.6); color: var(--paper); }
+.pill svg { width: 18px; height: 18px; flex: none; }
+.pill-voice[aria-pressed="true"] { border-color: var(--firefly); color: var(--firefly); }
+.pill-solid { border-color: transparent; background: var(--firefly); color: var(--firefly-ink); font-weight: 700; }
+.pill-solid:hover { border-color: transparent; background: #d9f794; color: var(--firefly-ink); }
+
+/* The chat column -------------------------------------------------------------------------------------- */
+.column {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 620px;
+  margin: 0 clamp(24px, 5vw, 88px) 0 52vw;
+  padding: 92px 0 34px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(44px, 5.1vw, 78px);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.lede { margin: 22px 0 0; max-width: 34em; color: var(--soft); font-size: 18px; line-height: 1.55; }
+/* Chinese text needs more air between lines, and no tightening between characters. */
+:lang(zh-Hans) .hero h1 { font-size: clamp(40px, 4.5vw, 68px); line-height: 1.14; letter-spacing: -0.01em; }
+:lang(zh-Hans) .lede, :lang(zh-Hans) .a-body { line-height: 1.75; }
+
+/* Ask box: the one bright thing on the page besides the fireflies. */
+.dock { margin-top: 30px; }
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 9px 9px 9px 20px;
+  border: 1px solid rgba(200, 238, 115, 0.42);
+  border-radius: 22px;
+  background: rgba(7, 17, 13, 0.82);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 44px rgba(200, 238, 115, 0.11);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.composer:focus-within { border-color: var(--firefly); box-shadow: 0 0 0 4px rgba(200, 238, 115, 0.14), 0 0 56px rgba(200, 238, 115, 0.2); }
+#question {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 168px;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: none;
+}
+#question::placeholder { color: var(--mist); opacity: 1; }
+#ask, #restart { flex: none; height: 46px; border-radius: 14px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+#ask { min-width: 78px; padding: 0 20px; border: 0; background: var(--firefly); color: var(--firefly-ink); transition: background-color 0.15s; }
+#ask:hover { background: #d9f794; }
+#restart { padding: 0 15px; border: 1px solid var(--line); background: none; color: var(--soft); transition: border-color 0.15s, color 0.15s; }
+#restart:hover { border-color: var(--firefly); color: var(--firefly); }
+#question:disabled, #ask:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.notice { margin: 12px 4px 0; color: var(--firefly); font-size: 14.5px; font-weight: 500; line-height: 1.45; }
+.notice button { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--paper); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+.fineprint { margin: 12px 4px 0; color: var(--mist); font-size: 13px; line-height: 1.5; }
+#quota { color: var(--soft); font-weight: 600; }
+.reach a { margin-left: 10px; color: var(--soft); font-weight: 600; text-underline-offset: 0.2em; white-space: nowrap; }
+.reach a:hover, .rate button:hover, .notice button:hover { color: var(--firefly); }
+
+/* Starter questions ------------------------------------------------------------------------------------ */
+.start { margin-top: 26px; }
+.starters { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; margin: 0; padding: 0; list-style: none; }
+.starters li { border-top: 1px solid var(--line); }
+.starter {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: baseline;
+  width: 100%;
+  height: 100%;
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.38;
+  text-align: left;
+}
+.starter::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--firefly);
+  opacity: 0.45;
+  transform: translateY(-2px);
+  transition: opacity 0.15s, box-shadow 0.15s;
+}
+.starter:hover, .starter:focus-visible { color: var(--paper); }
+.starter:hover::before, .starter:focus-visible::before { opacity: 1; box-shadow: 0 0 10px 2px rgba(200, 238, 115, 0.7); }
+.rules { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--mist); font-size: 13.5px; line-height: 1.5; }
+.ways { margin: 20px 0 0; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 24px;
+  border: 1px solid rgba(200, 238, 115, 0.55);
+  border-radius: 15px;
+  color: var(--firefly);
+  font-weight: 700;
+  font-size: 15.5px;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.cta:hover { background: var(--firefly); color: var(--firefly-ink); }
+
+/* Who the page is about: on the river's side of the window. */
+.owner { position: fixed; z-index: 12; left: var(--edge); bottom: 30px; width: min(430px, 36vw); }
+/* Beside the river the name is already in the bar above; under the page (narrow layout) it leads the line. */
+.owner-name { display: none; margin: 0 0 5px; font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.owner-tagline { margin: 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
+
+/* Conversation ----------------------------------------------------------------------------------------- */
+.transcript:empty { display: none; }
+.is-chatting .hero, .is-chatting .start { display: none; }
+.is-chatting .column { justify-content: flex-start; padding-bottom: 0; }
+.is-chatting .transcript { flex: 1; padding-bottom: 26px; }
+.is-chatting .dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -14px;
+  padding: 26px 14px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(7, 17, 13, 0), rgba(7, 17, 13, 0.94) 26px, var(--night) 60px);
+}
+
+.turn { padding: 24px 0 6px; }
+.turn + .turn { margin-top: 20px; border-top: 1px solid var(--line); }
+.q { margin: 0 0 13px; font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; }
+.q-toggle {
+  display: grid;
+  grid-template-columns: var(--mark) minmax(0, 1fr) auto;
+  align-items: start;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.q-toggle .mark { color: var(--firefly); font-weight: 700; }
+.q-toggle:hover .q-text { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.q-text { overflow-wrap: anywhere; }
+.chevron {
+  width: 9px;
+  height: 9px;
+  margin: 7px 4px 0 14px;
+  border-right: 2px solid var(--mist);
+  border-bottom: 2px solid var(--mist);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.turn.is-collapsed .chevron { transform: rotate(-45deg); }
+.turn.is-collapsed .a, .turn.is-collapsed .rate { display: none; }
+.turn.is-collapsed .q { margin-bottom: 0; }
+
+.a { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr); }
+.capy-mini { display: block; width: 26px; height: 26px; margin: -1px 0 0 -3px; }
+.a-body { min-height: 1.6em; color: var(--soft); font-size: 16.5px; line-height: 1.65; text-align: justify; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
+.a-body > :first-child { margin-top: 0; }
+.a-body > :last-child { margin-bottom: 0; }
+.a-body p { margin: 0 0 0.8em; }
+.a-body ul, .a-body ol { margin: 0 0 0.8em; padding-left: 1.25em; }
+.a-body li { margin-bottom: 0.3em; }
+.a-body li::marker { color: var(--mist); }
+.a-body strong { color: var(--paper); font-weight: 650; }
+.a-body a { color: var(--firefly); text-underline-offset: 0.18em; }
+.a-body blockquote { margin: 0 0 0.8em; padding-left: 0.9em; border-left: 2px solid var(--line); color: var(--mist); }
+.a-body code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
+.a-body pre { margin: 0 0 0.8em; padding: 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
+.a-body.is-error { color: var(--danger); text-align: left; }
+.a-body.is-waiting { color: var(--mist); text-align: left; }
+
+/* While Capy thinks, a firefly keeps time with the ones in the tree. */
+.waiting { display: inline-block; width: 9px; height: 9px; margin-right: 10px; border-radius: 50%; background: var(--firefly); box-shadow: 0 0 12px 3px rgba(200, 238, 115, 0.65); animation: firefly 1.05s ease-in-out infinite; }
+@keyframes firefly { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 45% { opacity: 1; transform: scale(1.15); } }
+
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 14px; padding-left: var(--mark); color: var(--mist); font-size: 14px; }
+.rate button { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.rate button[aria-pressed="true"] { color: var(--firefly); font-weight: 700; text-decoration: none; }
+
+.noscript { position: relative; z-index: 40; max-width: 40rem; margin: 6rem auto; padding: 0 1.25rem; }
+
+/* Short windows: keep the landing on one screen. */
+@media (min-width: 980px) and (max-height: 880px) {
+  .column { padding-top: 70px; padding-bottom: 18px; }
+  .hero h1 { font-size: clamp(40px, 4.4vw, 62px); }
+  .lede { margin-top: 16px; font-size: 17px; }
+  .dock { margin-top: 22px; }
+  .start { margin-top: 18px; }
+  .starter { padding: 8px 0; font-size: 14.5px; }
+  .ways { margin-top: 14px; }
+  .owner { bottom: 20px; }
+}
+@media (min-width: 980px) and (max-height: 745px) {
+  .column { padding-top: 66px; padding-bottom: 14px; }
+  .hero h1 { font-size: clamp(36px, 3.9vw, 52px); }
+  .lede { margin-top: 12px; font-size: 16px; line-height: 1.5; }
+  .dock { margin-top: 18px; }
+  .fineprint { margin-top: 9px; font-size: 12.5px; }
+  .start { margin-top: 14px; }
+  .starter { padding: 6px 0; font-size: 14px; }
+  .rules { padding-top: 10px; font-size: 13px; }
+  .ways { margin-top: 12px; }
+  .cta { height: 42px; }
+}
+@media (min-width: 980px) and (max-height: 640px) { .owner-tagline { display: none; } }
+
+/* Below 980px: the river is a band across the top. ------------------------------------------------------ */
+@media (max-width: 979.98px) {
+  .scene { position: absolute; inset: 0 0 auto; height: var(--band); }
+  .scene::after { background: linear-gradient(180deg, rgba(7, 17, 13, 0) 68%, var(--night) 100%); }
+  .column { min-height: 0; max-width: 660px; margin: 0 auto; padding: calc(var(--band) + 4px) 20px 8px; justify-content: flex-start; }
+  .hero h1 { font-size: clamp(38px, 10.5vw, 60px); }
+  :lang(zh-Hans) .hero h1 { font-size: clamp(34px, 9.4vw, 54px); }
+  .lede { margin-top: 16px; font-size: 16.5px; }
+  .dock { margin-top: 24px; }
+  .owner { position: static; width: auto; max-width: 660px; margin: 22px auto 0; padding: 18px 20px calc(30px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .owner-name { display: block; }
+  /* On the landing the bar belongs to the picture and scrolls away with it. */
+  .bar { position: absolute; padding: 12px 14px; padding-top: calc(12px + env(safe-area-inset-top)); }
+  .bar::before { display: none; }
+  .is-chatting .bar { position: fixed; }
+  .brand { font-size: 18px; }
+  .brand-mark { display: none; } /* Capy is in the picture just below */
+  .pill { height: 36px; padding: 0 13px; font-size: 13.5px; }
+
+  /* In a conversation the band becomes a strip that stays put, and the answers scroll beneath it. */
+  .is-chatting .scene { position: fixed; z-index: 20; height: var(--strip); }
+  .is-chatting .scene::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 16px;
+    background: linear-gradient(180deg, var(--night), rgba(7, 17, 13, 0));
+    pointer-events: none;
+  }
+  .is-chatting .column { min-height: 100vh; min-height: 100dvh; padding-top: calc(var(--strip) + 2px); }
+  .is-chatting .owner { display: none; }
+  .is-chatting .dock { margin: 0 -20px; padding: 22px 14px calc(12px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  :root { --mark: 30px; }
+  .starters { grid-template-columns: 1fr; }
+  .composer { padding: 8px 8px 8px 16px; border-radius: 20px; }
+  .composer { flex-wrap: nowrap; }
+  #question { flex: 1 1 0; }
+  #ask { min-width: 62px; padding: 0 15px; }
+  #restart { padding: 0 12px; font-size: 14px; }
+  .wide-only { display: none; }
+  .narrow-only { display: inline; }
+  /* Once a conversation is under way the small print gives way to the answers: the allowance stays, the
+     reason for it and the logging notice were read on the way in. */
+  .is-chatting .landing-or-wide { display: none; }
+  .a-body ul, .a-body ol { padding-left: 1.1em; }
+  .q { font-size: 18.5px; }
+  .a-body { font-size: 16px; }
+  .fineprint { font-size: 12.5px; }
+}
+@media (max-width: 420px) {
+  .pill-voice span { display: none; }
+  .pill-voice { width: 36px; padding: 0; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting { animation: none; opacity: 0.9; }
+  * { transition-duration: 0.01ms !important; }
+}

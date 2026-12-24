@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Ask Capy: the chat front end of the portfolio. This page is static; the answers come from the engine named
+     in "ask-api" below (the ask_wj service), which allows this site's origin and nobody else's. No key or
+     secret is in this folder. The policy lets the page load its own files and talk to that one address only. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://ask-wj.onrender.com; base-uri 'none'; form-action 'none'">
+<meta name="ask-api" content="https://ask-wj.onrender.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07110d">
+<title>Ask Capy about WenJun</title>
+<meta name="description" content="Ask Capy, Lau Wen Jun's capybara, about his AI and data work: experience, projects, skills, research and how to reach him.">
+<link rel="canonical" href="https://wenjun78.github.io/portfolio/ask/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ask Capy about WenJun">
+<meta property="og:description" content="Ask Capy, Lau Wen Jun's capybara, about his AI and data work: experience, projects, skills, research and how to reach him.">
+<meta property="og:url" content="https://wenjun78.github.io/portfolio/ask/">
+<meta property="og:image" content="https://wenjun78.github.io/portfolio/ask/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Capy the capybara in a river at night, under a tree full of fireflies, beside the words Ask Capy about WenJun">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="capy.svg?v=24cc101dde">
+<link rel="preconnect" href="https://ask-wj.onrender.com" crossorigin>
+<link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="ask.css?v=10197eb39b">
+</head>
+<body class="is-landing">
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="capy-face" viewBox="0 0 120 120">
+    <ellipse cx="27" cy="31" rx="8" ry="9" fill="#a7784b"/>
+    <ellipse cx="27" cy="32" rx="4" ry="5" fill="#7a5533"/>
+    <ellipse cx="93" cy="31" rx="8" ry="9" fill="#a7784b"/>
+    <ellipse cx="93" cy="32" rx="4" ry="5" fill="#7a5533"/>
+    <rect x="16" y="24" width="88" height="82" rx="30" fill="#b58a5a"/>
+    <rect x="30" y="60" width="60" height="46" rx="22" fill="#9a7047"/>
+    <rect x="40" y="63" width="40" height="16" rx="8" fill="#3b2a1e"/>
+    <ellipse cx="50" cy="71" rx="3" ry="2.2" fill="#5b4532"/>
+    <ellipse cx="70" cy="71" rx="3" ry="2.2" fill="#5b4532"/>
+    <path d="M52 91q8 5 16 0" fill="none" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="35" cy="50" r="4" fill="#2a1c12"/>
+    <circle cx="36.4" cy="48.6" r="1.3" fill="#fff"/>
+    <circle cx="85" cy="50" r="4" fill="#2a1c12"/>
+    <circle cx="86.4" cy="48.6" r="1.3" fill="#fff"/>
+  </symbol>
+  <symbol id="icon-voice" viewBox="0 0 24 24">
+    <path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5H4z" fill="currentColor"/>
+    <path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.9 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="scene" id="scene" role="img" aria-label="Capy the capybara soaking in a river at night while fireflies gather in the tree above">
+  <canvas id="scene-back"></canvas>
+  <canvas id="scene-front"></canvas>
+</div>
+
+<header class="bar">
+  <a class="brand" href="../" id="brand">
+    <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true"><use href="#capy-face"/></svg>
+    <span id="owner-name">Lau Wen Jun</span>
+  </a>
+  <div class="bar-actions">
+    <button type="button" class="pill" id="lang-toggle" hidden></button>
+    <button type="button" class="pill pill-voice" id="voice-toggle" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-voice"/></svg><span id="voice-label">Read aloud</span>
+    </button>
+    <a class="pill pill-solid" href="../" id="portfolio-link">Portfolio</a>
+  </div>
+</header>
+
+<main class="column" id="main">
+  <section class="hero" id="welcome">
+    <h1 id="headline">Ask Capy about WenJun.</h1>
+    <p class="lede" id="lede">Meet Capy, WenJun's capybara. Everything Capy says comes from WenJun's CV and portfolio: ask about his experience, projects, skills, research or how to reach him.</p>
+  </section>
+
+  <div class="transcript" id="transcript"></div>
+
+  <div class="dock" id="dock">
+    <form class="composer" id="composer" autocomplete="off">
+      <label class="visually-hidden" for="question" id="question-label">Your question</label>
+      <textarea id="question" rows="1" maxlength="1000" placeholder="Ask a question about WenJun"></textarea>
+      <button type="submit" id="ask">Ask</button>
+      <button type="button" id="restart" hidden><span class="wide-only" id="restart-long">New conversation</span><span class="narrow-only" id="restart-short">New chat</span></button>
+    </form>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <p class="fineprint">
+      <span id="quota" hidden><span id="quota-count"></span> <span class="landing-or-wide" id="quota-why"></span></span>
+      <span class="landing-or-wide" id="disclosure">Questions are logged so the answers can be improved. Please don't share sensitive details.</span>
+      <span class="reach" id="owner-links"></span>
+    </p>
+  </div>
+
+  <section class="start" id="start" aria-labelledby="starters-label">
+    <h2 class="visually-hidden" id="starters-label">Questions to start with</h2>
+    <ul class="starters" id="starters"></ul>
+    <p class="rules" id="rules">If something isn't covered, Capy says so; that's a good question for WenJun himself in an interview. Private questions (age, family, health, pay) are not answered.</p>
+    <p class="ways"><a class="cta" href="../" id="explore">Explore the portfolio</a></p>
+  </section>
+</main>
+
+<aside class="owner" id="owner">
+  <p class="owner-name" id="owner-full">Lau Wen Jun</p>
+  <p class="owner-tagline" id="owner-tagline"></p>
+</aside>
+
+<p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+<noscript><p class="noscript">This page needs JavaScript to ask questions. The <a href="../">portfolio</a> works without it.</p></noscript>
+
+<script src="site.js?v=111f4d3531"></script>
+<script src="md.js?v=d3d401687e"></script>
+<script src="scene.js?v=8c129d806a"></script>
+<script src="ask.js?v=d4f1f35222"></script>
+</body>
+</html>

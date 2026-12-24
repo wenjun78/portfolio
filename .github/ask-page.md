@@ -1,0 +1,58 @@
+# The Ask page (`ask/`)
+
+`https://wenjun78.github.io/portfolio/ask/` is the chat front end of this site: Capy the capybara in a river
+at night, a question box, and answers about WenJun that arrive as they are written.
+
+## How it works
+
+- **The page is static.** Everything in `ask/` is plain HTML, CSS and JavaScript served by GitHub Pages. No
+  key, token or secret is in this repo.
+- **The answers come from the engine**, the `ask_wj` service (`https://ask-wj.onrender.com`, named in
+  `<meta name="ask-api">`). The page calls it from the visitor's browser. The engine answers this site's origin
+  and no other, on its visitor routes only, and never offers its dashboard API to any site.
+- **No cookie crosses sites.** The page keeps its own visitor id in the browser (`localStorage`): it sends
+  `X-Visitor: new` on its first call, stores the id the engine replies with, and sends that from then on. The
+  id is what the daily allowance and the conversation history hang on.
+- **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
+  script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
+- **The engine sleeps** when nobody has asked for a while, and takes about a minute to start. The page is
+  complete without it (`site.js` is its own copy of the page copy), says "Capy is waking up" while it waits,
+  and sends a question that was asked meanwhile once the engine is up.
+
+## The river
+
+`scene.js` draws the scene on two canvases. The fireflies are the page's progress indicator: each is an
+oscillator with its own pace, coupled to the others the way Kuramoto's model couples oscillators. Left alone
+they blink out of step; while Capy thinks, the coupling rises and the whole tree flashes together within a
+second or two; while the answer arrives they pulse slowly; then they drift apart again. While the engine is
+waking they are dim and Capy's eyes are shut. Synchronous fireflies are a real sight on Malaysia's mangrove
+rivers. With "reduce motion" set, the scene is a still picture for each state.
+
+Capy is the drawing in `capy.svg`, redrawn in the canvas shape for shape so the water can cover its chin.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `index.html` | The page, its policy and the engine's address |
+| `ask.css` | Layout: the river beside the chat from 980px, a band above it below that |
+| `ask.js` | The chat: languages, the visitor id, waking the engine, streaming, reading aloud |
+| `scene.js` | The river, Capy and the fireflies |
+| `md.js` | Renders answers safely (a copy of `app/static/md.js` in `ask_wj`) |
+| `site.js` | The page's copy of the engine's page copy (written by `ask_wj/scripts/export_site.py`) |
+| `preview.jpg` | The picture shown when the link is shared |
+
+## Changing it
+
+1. Edit the files.
+2. `node .github/scripts/ask-stamp.cjs` gives each file its `?v=` in `index.html`, so a visitor never runs
+   a new page with an old script.
+3. Push. `Ask page check` (`.github/workflows/ask-check.yml`) checks the files, then waits for Pages and opens
+   the published page in a browser. Run it by hand with "ask" ticked to also ask one starter question.
+
+Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is
+changed in `ask_wj/site.json`; then run `python scripts/export_site.py ../portfolio/ask/site.js` there and
+commit the result here. Starter questions are answered instantly only when this copy matches the engine's
+word for word. An email address never goes into this repo: the engine sends the links.
+
+Another site that should show the chat has to be added to `origins` in `ask_wj/site.json` first.

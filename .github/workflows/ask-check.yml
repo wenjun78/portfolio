@@ -1,0 +1,54 @@
+# Checks the Ask page (ask/) after every change to it: the files, what the engine allows, and the published page in
+# a real browser, which is the only place a page that calls another site under a strict policy can be proved to
+# work. A pull request gets the file checks only: its page is not published yet. On a push no question is asked,
+# so no model is called. Run it by hand with "ask" ticked to also ask the first starter question (usually a
+# kept answer, so usually free) and keep a screenshot of the result.
+name: Ask page check
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ask/**'
+      - '.github/scripts/ask-*.cjs'
+      - '.github/workflows/ask-check.yml'
+  pull_request:
+    paths:
+      - 'ask/**'
+      - '.github/scripts/ask-*.cjs'
+      - '.github/workflows/ask-check.yml'
+  workflow_dispatch:
+    inputs:
+      ask:
+        description: 'Also ask the live assistant its first starter question'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ask-check
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Files in ask/
+        run: node .github/scripts/ask-smoke.cjs --files
+      - name: Install Chromium and Playwright
+        if: github.event_name != 'pull_request'
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Published page and engine
+        if: github.event_name != 'pull_request'
+        run: node .github/scripts/ask-smoke.cjs ${{ inputs.ask && '--ask' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: ask-live
+          path: ask-live.png
+          if-no-files-found: ignore

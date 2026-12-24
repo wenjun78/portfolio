@@ -1,0 +1,161 @@
+// Checks the Ask page (ask/): the files in the repo, what the engine allows, and the published page in a real
+// browser. The page calls another site's API from the browser, under a strict policy, so only a browser on the
+// real addresses can say that it works.
+//
+//     node .github/scripts/ask-smoke.cjs          files, engine access rules, the page connecting (no model call)
+//     node .github/scripts/ask-smoke.cjs --ask    also asks the first starter question and waits for the answer
+//
+// ASK_PAGE and ASK_CHROME exist for running it against a local copy.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { stamp, folder } = require("./ask-stamp.cjs");
+
+const PAGE = process.env.ASK_PAGE || "https://wenjun78.github.io/portfolio/ask/";
+const ORIGIN = new URL(PAGE).origin;
+const ASK = process.argv.includes("--ask");
+// "monitor" in the name makes the engine's dashboard count these visits as a bot's, not a visitor's.
+const AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 ask-page-monitor/1.0";
+const read = (name) => fs.readFileSync(path.join(folder, name), "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const say = (line) => console.log(line);
+
+function checkFiles() {
+  const html = read("index.html");
+  assert.equal(stamp(html), html, "ask/index.html is out of date: run  node .github/scripts/ask-stamp.cjs");
+
+  const policy = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1];
+  assert(policy, "the page has no Content-Security-Policy");
+  assert(!/unsafe-inline|unsafe-eval|\*/.test(policy), "the policy must not allow inline code, eval or wildcards");
+  const engine = (html.match(/name="ask-api" content="([^"]+)"/) || [])[1];
+  assert(engine && engine.startsWith("https://"), "ask-api must name the engine's https address");
+  assert(policy.includes("connect-src " + engine + ";"), "the policy must allow connections to the engine and nothing else");
+  assert(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), "no inline scripts");
+  assert(!/\sstyle="/.test(html), "no inline styles (the policy would drop them)");
+
+  // The repo is public; the engine's is not. Contact details reach the page from the engine, never from here.
+  for (const name of fs.readdirSync(folder).filter((file) => /\.(html|js|css|svg)$/.test(file))) {
+    const text = read(name);
+    assert(!/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i.test(text), name + " must not carry an email address");
+    assert(!/github\.com/i.test(text), name + " must not link to github.com");
+  }
+
+  const site = JSON.parse(read("site.js").replace(/^[\s\S]*?window\.ASK_SITE\s*=\s*/, "").replace(/;\s*$/, ""));
+  assert(Array.isArray(site.suggestions) && site.suggestions.length >= 3, "site.js needs the starter questions");
+  say("files: versions are current, the policy is strict, no contact details are stored in the page");
+  return { engine, site };
+}
+
+async function reach(url, options, patience) {
+  // The engine sleeps when idle and takes about a minute to start; its host holds or refuses requests meanwhile.
+  const until = Date.now() + patience;
+  for (;;) {
+    try {
+      const response = await fetch(url, { ...options, headers: { "User-Agent": AGENT, ...options.headers }, signal: AbortSignal.timeout(90000) });
+      if (response.status < 500) return response;
+    } catch (error) {
+      if (Date.now() > until) throw error;
+    }
+    if (Date.now() > until) throw new Error("no answer from " + url);
+    await sleep(5000);
+  }
+}
+
+async function checkEngine(engine, site) {
+  const began = Date.now();
+  const response = await reach(engine + "/api/site", { headers: { Origin: ORIGIN } }, 180000);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN, "the engine does not allow " + ORIGIN + " yet");
+  assert.equal(response.headers.get("access-control-allow-credentials"), null, "no cookies across sites");
+  const live = await response.json();
+  assert(!("origins" in live), "the engine must not publish its access list");
+  assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's (they would not be replayed)");
+  assert.deepEqual(site.translations?.zh?.suggestions, live.translations?.zh?.suggestions, "ask/site.js: Chinese starter questions differ from the engine's");
+  say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s and allows " + ORIGIN + "; starter questions match");
+
+  const preflight = { method: "OPTIONS", headers: { Origin: ORIGIN, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,x-visitor" } };
+  const allowed = await reach(engine + "/api/chat", preflight, 30000);
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), ORIGIN);
+  assert(/x-visitor/i.test(allowed.headers.get("access-control-allow-headers") || ""));
+
+  const stranger = "https://not-this-site.example";
+  const refused = await reach(engine + "/api/chat", { ...preflight, headers: { ...preflight.headers, Origin: stranger } }, 30000);
+  assert.equal(refused.headers.get("access-control-allow-origin"), null, "another site must not be allowed");
+  const peek = await reach(engine + "/api/site", { headers: { Origin: stranger } }, 30000);
+  assert.equal(peek.headers.get("access-control-allow-origin"), null, "another site must not be allowed");
+  const dashboard = await reach(engine + "/api/admin/health", { headers: { Origin: ORIGIN } }, 30000);
+  assert.equal(dashboard.headers.get("access-control-allow-origin"), null, "the dashboard API must never answer across sites");
+  assert(dashboard.status === 401 || dashboard.status === 403 || dashboard.status === 404, "the dashboard API must stay closed");
+  say("engine: other sites are refused, and the dashboard API is not offered to any site");
+}
+
+async function checkPage() {
+  const { chromium } = require("playwright");
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.ASK_CHROME || undefined, args: process.env.ASK_CHROME ? ["--no-sandbox"] : [] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-US", userAgent: AGENT });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    // The page's policy forbids eval, which waitForFunction needs, so poll from out here instead.
+    const until = async (expression, timeout, what) => {
+      const deadline = Date.now() + timeout;
+      for (;;) {
+        if (await page.evaluate(expression)) return;
+        assert(Date.now() < deadline, "timed out waiting for " + what);
+        await sleep(250);
+      }
+    };
+
+    // Wait for Pages to serve this commit's page.
+    const version = (read("index.html").match(/ask\.js\?v=([0-9a-f]+)/) || [])[1];
+    let served = "";
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const response = await page.goto(PAGE + "?lang=en", { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => null);
+      served = response && response.ok() ? await response.text() : "";
+      if (served.includes("ask.js?v=" + version)) break;
+      await sleep(10000);
+    }
+    assert(served.includes("ask.js?v=" + version), "the published page is not this commit's (still building, or the build failed)");
+    assert.equal(await page.locator("#headline").textContent(), "Ask Capy about WenJun.");
+    assert.equal(await page.locator(".starter").count(), 6);
+
+    await until("!document.getElementById('quota').hidden", 200000, "the engine to answer the page");
+    assert.match((await page.evaluate("localStorage.getItem('askwj_visitor')")) || "", /^[0-9a-f]{32}$/, "the page did not get a visitor id");
+    assert.equal((await context.cookies()).length, 0, "no cookie may be set");
+    assert((await page.evaluate("window.AskScene.state().fireflies")) > 10, "the river did not draw");
+    say("page: loaded from " + ORIGIN + ", connected to the engine, " + (await page.locator("#quota-count").textContent()));
+
+    if (ASK) {
+      const began = Date.now();
+      const question = await page.locator(".starter").first().textContent();
+      await page.locator(".starter").first().click();
+      await until("(() => { const b = document.querySelector('.turn .a-body'); return !!b && !b.hasAttribute('aria-busy'); })()", 180000, "an answer");
+      const answer = await page.locator(".turn .a-body").first().innerText();
+      assert(!(await page.locator(".turn .a-body.is-error").count()), "the page showed an error: " + answer);
+      assert(answer.length > 40, "the answer is too short: " + answer);
+      assert(!/\[\d{1,2}\]/.test(answer), "citation markers must not show");
+      assert(await page.locator(".turn .rate button").count(), "a finished answer can be rated");
+      say("page: asked \"" + question + "\" and had the whole answer after " + ((Date.now() - began) / 1000).toFixed(1) + " s");
+      say("      " + answer.replace(/\s+/g, " ").slice(0, 160) + "…");
+    }
+    await page.screenshot({ path: "ask-live.png" });
+    assert.equal(errors.length, 0, errors.join("\n"));
+    say("page: no errors in the console");
+  } finally {
+    await browser.close();
+  }
+}
+
+(async () => {
+  const { engine, site } = checkFiles();
+  if (process.argv.includes("--files")) return;
+  await checkEngine(process.env.ASK_ENGINE || engine, site);
+  await checkPage();
+  say("Ask page: all checks passed" + (ASK ? ", including a real question." : "."));
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
