@@ -1,13 +1,27 @@
-# Keeps ask-wj and the BI Copilot demo awake during the hours visitors are likely around (08:00-22:59 MYT), from a
-# public repo so the Actions minutes are free. DriveGuard is static on GitHub Pages and deliberately excluded. Render sleeps a free service after 15 idle minutes and suspends
-# ALL free services once 750 instance-hours/month are used - so this pings deliberately few services, for
-# deliberately few hours (~450 h/month each), instead of an always-on monitor. Outside these hours the first
-# visitor pays a 30-60 s cold start; free-tier exhaustion can still suspend the remaining services.
+# Wakes the Ask engine (and the BI Copilot demo) so the day's first visitor does not meet a sleeping instance.
+# Render stops a free service after 15 idle minutes and needs about a minute to start it again.
+#
+# This workflow is the alarm clock, not what keeps anything awake. It used to ask for a ping every ten minutes
+# for fifteen hours a day; GitHub ran about two of those ninety a day, so both services slept almost all the
+# time. The Ask engine now holds itself awake once it is up (06:00 to 01:00 Malaysia time: "keep_awake" in
+# ask_wj's site.json), so these runs only have to wake it: three tries as its hours begin, and three more
+# through the day in case it was restarted and went back to sleep.
+#
+# Free hours: Render gives the workspace 750 instance hours a month for all its free services together and
+# suspends them all when they are used up. The Ask engine's 19 hours a day are about 590. Each run here also
+# wakes BI Copilot for about a quarter of an hour, at most 50 hours a month; otherwise BI Copilot sleeps until
+# someone opens it. DriveGuard is static on GitHub Pages and needs none of this.
 name: keep-warm
 
 on:
   schedule:
-    - cron: "*/10 0-14 * * *" # every 10 min, 00:00-14:59 UTC = 08:00-22:59 MYT
+    # Away from the top of the hour, where GitHub drops fewer runs. Times are UTC; Malaysia is UTC+8.
+    - cron: "7 22 * * *" # 06:07
+    - cron: "37 22 * * *" # 06:37
+    - cron: "7 23 * * *" # 07:07
+    - cron: "23 2 * * *" # 10:23
+    - cron: "23 6 * * *" # 14:23
+    - cron: "23 10 * * *" # 18:23
   workflow_dispatch:
 
 jobs:

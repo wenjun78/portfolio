@@ -15,9 +15,11 @@ at night, a question box, and answers about WenJun that arrive as they are writt
   id is what the daily allowance and the conversation history hang on.
 - **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
   script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
-- **The engine sleeps** when nobody has asked for a while, and takes about a minute to start. The page is
-  complete without it (`site.js` is its own copy of the page copy), says "Capy is waking up" while it waits,
-  and sends a question that was asked meanwhile once the engine is up.
+- **The engine can be asleep.** Its host stops it when idle and takes about a minute to start it. From 06:00
+  to 01:00 Malaysia time it keeps itself awake once something has woken it (`keep_awake` in
+  `ask_wj/site.json`; `.github/workflows/keep-warm.yml` here is the morning alarm). Outside those hours, or
+  if the alarm was missed, the page is still complete (`site.js` is its own copy of the page copy), says
+  "Capy is waking up" while it waits, and sends a question that was asked meanwhile once the engine is up.
 
 ## The river
 
@@ -29,6 +31,13 @@ waking they are dim and Capy's eyes are shut. Synchronous fireflies are a real s
 rivers. With "reduce motion" set, the scene is a still picture for each state.
 
 Capy is the drawing in `capy.svg`, redrawn in the canvas shape for shape so the water can cover its chin.
+
+## Reading aloud
+
+The page reads answers with the voices of the visitor's own device (nothing is sent anywhere for it).
+Switching it on says so out loud, so the visitor hears at once whether the device has a voice; a device that
+takes the words and stays silent gets the switch turned off again with a line saying why. Answers are read a
+sentence at a time, as they arrive.
 
 ## Files
 

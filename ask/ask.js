@@ -34,6 +34,8 @@
       restart: "New conversation", restartShort: "New chat", restartLabel: "Start a new conversation",
       switchTo: "中文", switchLabel: "切换到中文",
       voice: "Read aloud", voiceOn: "Answers will be read aloud.", voiceOff: "Reading aloud is off.",
+      voiceHello: "I'll read my answers aloud.",
+      voiceNone: "This device has no voice to read with, so reading aloud is off.",
       portfolio: "Portfolio", explore: "Explore the portfolio",
       brandLabel: function (name) { return name + ": back to the portfolio"; },
       startersLabel: "Questions to start with",
@@ -70,6 +72,8 @@
       restart: "新对话", restartShort: "新对话", restartLabel: "开始新对话",
       switchTo: "English", switchLabel: "Switch to English",
       voice: "朗读", voiceOn: "回答将会朗读。", voiceOff: "已关闭朗读。",
+      voiceHello: "我会把回答读给你听。",
+      voiceNone: "这台设备没有可用的朗读语音，朗读已关闭。",
       portfolio: "作品集", explore: "浏览作品集",
       brandLabel: function (name) { return name + "：返回作品集"; },
       startersLabel: "可以先问这些问题",
@@ -271,9 +275,13 @@
     var supported = !!(synth && window.SpeechSynthesisUtterance);
     var on = supported && kept("localStorage", "askwj_voice") === "on";
     var spoken = 0; // how much of the current answer has been handed to the device
-    var queued = 0;
-    var whenQuiet = null;
+    var live = []; // utterances handed over and not yet finished
+    var unlocked = false; // some browsers only speak once a tap or a key press has started speech
+    var heard = false; // the device has actually begun to speak at least once
+    var lastSign = 0; // when the device last showed a sign of life
+    var watch = 0;
     var button = $("voice-toggle");
+    var note = $("voice-note");
 
     function plain(text) {
       return text
@@ -310,42 +318,91 @@
       });
       return exact || close;
     }
-    function say(text) {
-      text = plain(text);
+
+    function settle() {
+      if (live.length) return;
+      if (watch) clearInterval(watch);
+      watch = 0;
+      showEngine(); // Capy stops nodding
+    }
+    function finish(utterance) {
+      var at = live.indexOf(utterance);
+      if (at === -1) return;
+      live.splice(at, 1);
+      lastSign = Date.now();
+      settle();
+    }
+    // A device can accept speech and then say nothing, with no error. If it shows no sign of life for longer
+    // than the longest waiting sentence could take, stop waiting for it.
+    function patrol() {
+      if (!live.length) return;
+      var longest = live.reduce(function (most, utterance) { return Math.max(most, utterance.text.length); }, 0);
+      if (Date.now() - lastSign < 8000 + longest * 130) return;
+      if (!heard) giveUp();
+      else quiet();
+    }
+    function say(text, silent) {
+      text = silent ? text : plain(text);
       if (!text) return;
       var utterance = new window.SpeechSynthesisUtterance(text);
       utterance.lang = /[\u3400-\u9fff]/.test(text) ? "zh-CN" : "en-US";
       var chosen = pick(utterance.lang);
       if (chosen) utterance.voice = chosen;
-      queued += 1;
-      utterance.onend = utterance.onerror = function () {
-        queued = Math.max(0, queued - 1);
-        if (!queued && whenQuiet) {
-          var done = whenQuiet;
-          whenQuiet = null;
-          done();
-        }
+      if (silent) utterance.volume = 0;
+      utterance.onstart = function () {
+        lastSign = Date.now();
+        if (!silent) heard = true;
       };
+      utterance.onboundary = function () { lastSign = Date.now(); };
+      utterance.onend = utterance.onerror = function () { finish(utterance); };
+      live.push(utterance);
+      lastSign = Date.now();
+      if (!watch) watch = setInterval(patrol, 1000);
       synth.speak(utterance);
+      if (live.length === 1) showEngine(); // Capy nods while it reads
     }
     function quiet() {
       spoken = 0;
-      queued = 0;
-      whenQuiet = null;
-      if (supported) synth.cancel();
+      var had = live.length;
+      live = [];
+      if (supported && (had || synth.speaking || synth.pending)) synth.cancel();
+      if (had) settle();
     }
     function show() {
       button.hidden = !supported;
       button.setAttribute("aria-pressed", String(on));
+    }
+    function tell(message) {
+      note.textContent = message;
+      note.hidden = !message;
+      statusLine.textContent = message;
+    }
+    // The device took the words and never spoke: switch off, and say why, instead of staying silently on.
+    function giveUp() {
+      on = false;
+      keep("localStorage", "askwj_voice", "");
+      quiet();
+      show();
+      tell(T.voiceNone);
+      setTimeout(function () { if (!on) tell(""); }, 9000);
     }
 
     if (supported) {
       button.addEventListener("click", function () {
         on = !on;
         keep("localStorage", "askwj_voice", on ? "on" : "");
-        if (!on) quiet();
+        quiet();
         show();
+        tell("");
         statusLine.textContent = on ? T.voiceOn : T.voiceOff;
+        if (on) {
+          // Say so out loud: the visitor hears at once whether this device has a voice, and browsers that
+          // only speak after a tap have had their tap.
+          unlocked = true;
+          heard = false;
+          say(T.voiceHello);
+          setTimeout(function () { if (on && !heard) giveUp(); }, 7000);
+        }
       });
       // A page that is left mid-sentence would otherwise keep talking.
       window.addEventListener("pagehide", quiet);
@@ -353,25 +410,29 @@
     show();
 
     return {
-      begin: quiet,
+      // Called from the tap or key press that asks a question.
+      begin: function () {
+        quiet();
+        if (on && !unlocked) {
+          // Reading aloud was left on from an earlier visit: this press is the one that lets speech start.
+          unlocked = true;
+          say(".", true);
+        }
+      },
       stop: quiet,
       // Called as the answer grows; `whole` is true once it has all arrived.
       hear: function (answer, whole) {
         if (!on) return;
         var fresh = answer.slice(spoken);
         var found = sentences(fresh);
-        found.parts.forEach(say);
+        found.parts.forEach(function (part) { say(part); });
         spoken += found.rest;
         if (whole && spoken < answer.length) {
           say(answer.slice(spoken));
           spoken = answer.length;
         }
       },
-      speaking: function () { return on && queued > 0; },
-      afterwards: function (callback) {
-        if (on && queued > 0) whenQuiet = callback;
-        else callback();
-      },
+      speaking: function () { return on && live.length > 0; },
     };
   })();
 
@@ -397,8 +458,8 @@
       notice.hidden = true;
     }
     if (pending) showWaiting(pending);
-    var mood = phase;
-    if (phase !== "speaking" && (engine === "waking" || engine === "down")) mood = "asleep";
+    var mood = phase === "idle" && voice.speaking() ? "speaking" : phase; // Capy nods while it reads aloud
+    if (mood !== "speaking" && (engine === "waking" || engine === "down")) mood = "asleep";
     scene.mood(mood);
   }
   function setEngine(state) {
@@ -595,6 +656,7 @@
   }
 
   function showError(view, message) {
+    if (pending === view) pending = null;
     view.body.classList.remove("is-waiting");
     view.body.classList.add("is-error");
     view.body.textContent = message;
@@ -740,6 +802,7 @@
       }
     }
 
+    pending = null; // the wait is over, however it ended
     if (frame) cancelAnimationFrame(frame);
     if (!failed && !finished && !stopped && !answer) {
       failed = true;
@@ -762,13 +825,10 @@
     } else {
       voice.stop();
     }
-    pending = null;
     controller = null;
     setBusy(false);
     showQuota();
-    // Capy goes on nodding until it has finished reading the answer out.
-    voice.afterwards(function () { if (!busy) setPhase("idle"); });
-    if (voice.speaking()) setPhase("speaking");
+    setPhase("idle"); // if the answer is still being read aloud, Capy nods until that ends
     if (window.matchMedia("(pointer: fine)").matches) input.focus();
   }
 
