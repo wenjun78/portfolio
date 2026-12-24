@@ -99,6 +99,7 @@ async function checkPage() {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    page.on("response", (response) => { if (response.status() >= 400) errors.push(response.status() + " " + response.url()); });
     // The page's policy forbids eval, which waitForFunction needs, so poll from out here instead.
     const until = async (expression, timeout, what) => {
       const deadline = Date.now() + timeout;
@@ -113,6 +114,7 @@ async function checkPage() {
     const version = (read("index.html").match(/ask\.js\?v=([0-9a-f]+)/) || [])[1];
     let served = "";
     for (let attempt = 0; attempt < 60; attempt++) {
+      errors.length = 0; // a page that Pages has not published yet is a 404, and not this page's fault
       const response = await page.goto(PAGE + "?lang=en", { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => null);
       served = response && response.ok() ? await response.text() : "";
       if (served.includes("ask.js?v=" + version)) break;
