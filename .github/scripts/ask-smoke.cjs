@@ -92,6 +92,28 @@ async function checkEngine(engine, site) {
   say("engine: other sites are refused, and the dashboard API is not offered to any site");
 }
 
+// Where a visitor's wait goes: how long the engine takes to open its reply, to send the first words, and to finish.
+async function timeAnswer(engine, question) {
+  const began = Date.now();
+  const response = await fetch(engine + "/api/chat", {
+    method: "POST",
+    headers: { Origin: ORIGIN, "User-Agent": AGENT, "Content-Type": "application/json", "X-Visitor": "new" },
+    body: JSON.stringify({ message: question, conversation_id: "", src: "", lang: "en" }),
+    signal: AbortSignal.timeout(180000),
+  });
+  assert.equal(response.status, 200, "the engine refused the question: " + response.status);
+  const opened = Date.now() - began;
+  const decoder = new TextDecoder();
+  let stream = "";
+  let first = null;
+  for await (const chunk of response.body) {
+    stream += decoder.decode(chunk, { stream: true });
+    if (first === null && stream.includes("event: delta")) first = Date.now() - began;
+  }
+  assert(stream.includes("event: done"), "the reply did not finish");
+  say("engine: asked directly, the reply opened after " + opened + " ms, its first words came after " + first + " ms and it finished after " + (Date.now() - began) + " ms");
+}
+
 async function checkPage() {
   const { chromium } = require("playwright");
   // The full browser in its headless mode, not the cut-down headless shell: it draws the page as a visitor's does.
@@ -167,6 +189,7 @@ async function checkPage() {
   if (process.argv.includes("--files")) return;
   await checkEngine(process.env.ASK_ENGINE || engine, site);
   await checkPage();
+  if (ASK) await timeAnswer(process.env.ASK_ENGINE || engine, site.suggestions[0]);
   say("Ask page: all checks passed" + (ASK ? ", including a real question." : "."));
 })().catch((error) => {
   console.error(error);
