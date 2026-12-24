@@ -44,7 +44,6 @@
       thinking: function (mascot) { return mascot + " is thinking…"; },
       unreachable: function (mascot, first) { return mascot + " can't be reached right now. Try again in a minute, or reach " + first + " through the links below."; },
       retry: "Try again",
-      rateQuestion: "Was this answer right?", yes: "Yes", no: "No", noted: "Thanks, noted.",
       tooLong: function (n) { return "Keep questions under " + n + " characters."; },
       generic: "Something went wrong. Please try again.",
       stopped: "Stopped.", dropped: "The connection dropped. Please try again.",
@@ -82,7 +81,6 @@
       thinking: function (mascot) { return mascot + " 正在思考…"; },
       unreachable: function (mascot, first) { return "暂时联系不上 " + mascot + "。请一分钟后再试，或通过下方链接联系 " + first + "。"; },
       retry: "重试",
-      rateQuestion: "这个回答正确吗？", yes: "正确", no: "不正确", noted: "谢谢，已记录。",
       tooLong: function (n) { return "问题请控制在 " + n + " 个字符以内。"; },
       generic: "出了点问题，请再试一次。",
       stopped: "已停止。", dropped: "连接中断，请再试一次。",
@@ -604,39 +602,20 @@
     var body = el("div", "a-body");
     body.setAttribute("aria-busy", "true");
     a.appendChild(body);
-    var rate = el("div", "rate");
-    rate.hidden = true;
+    // Says so when an answer was stopped or cut off. Visitors are not asked whether an answer was right:
+    // they cannot know, and judging the answers is the owner's.
+    var note = el("div", "turn-note");
+    note.hidden = true;
     turn.appendChild(q);
     turn.appendChild(a);
-    turn.appendChild(rate);
+    turn.appendChild(note);
     transcript.insertBefore(turn, before || null);
-    return { turn: turn, body: body, rate: rate };
+    return { turn: turn, body: body, note: note };
   }
 
   function paintAnswer(view, answer) {
     view.body.classList.remove("is-waiting");
     window.renderMarkdown(view.body, answer, { citations: false });
-  }
-
-  function renderRating(view, turnId, current) {
-    view.rate.replaceChildren();
-    view.rate.appendChild(el("span", "", T.rateQuestion));
-    var buttons = [
-      { label: T.yes, value: 1 },
-      { label: T.no, value: -1 },
-    ].map(function (option) {
-      var button = el("button", "", option.label);
-      button.type = "button";
-      button.setAttribute("aria-pressed", String(current === option.value));
-      button.addEventListener("click", function () {
-        buttons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); });
-        api("/api/feedback", { method: "POST", body: JSON.stringify({ turn_id: turnId, value: option.value }) }).catch(function () {});
-        statusLine.textContent = T.noted;
-      });
-      view.rate.appendChild(button);
-      return button;
-    });
-    view.rate.hidden = false;
   }
 
   // Per-visitor allowance, shown under the question box and refreshed from every answer.
@@ -692,7 +671,6 @@
     setPhase("thinking");
 
     var answer = "";
-    var turnId = "";
     var failed = false;
     var finished = false;
     var stopped = false;
@@ -710,7 +688,6 @@
 
     function handle(event, data) {
       if (event === "meta") {
-        turnId = data.turn_id;
         conversationId = data.conversation_id;
         keep("sessionStorage", "askwj_conversation", conversationId);
         remember(data.visitor);
@@ -813,13 +790,12 @@
       view.body.removeAttribute("aria-busy");
       if (finished) {
         voice.hear(answer, true);
-        if (turnId) renderRating(view, turnId);
         statusLine.textContent = T.ready;
       } else {
         // Stopped by the visitor or cut off mid-stream: say so instead of presenting it as complete.
         voice.stop();
-        view.rate.replaceChildren(el("span", "", stopped ? T.stoppedEarly : T.cutOff));
-        view.rate.hidden = false;
+        view.note.replaceChildren(el("span", "", stopped ? T.stoppedEarly : T.cutOff));
+        view.note.hidden = false;
         statusLine.textContent = T.incomplete;
       }
     } else {
@@ -891,7 +867,6 @@
           var view = buildTurn(turn.question, first);
           paintAnswer(view, turn.answer);
           view.body.removeAttribute("aria-busy");
-          if (turn.complete && turn.can_rate) renderRating(view, turn.turn_id, turn.feedback);
         });
         if (atEnd || !first) scrollToEnd();
       })

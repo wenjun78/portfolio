@@ -13,6 +13,9 @@ at night, a question box, and answers about WenJun that arrive as they are writt
 - **No cookie crosses sites.** The page keeps its own visitor id in the browser (`localStorage`): it sends
   `X-Visitor: new` on its first call, stores the id the engine replies with, and sends that from then on. The
   id is what the daily allowance and the conversation history hang on.
+- **Visitors are not asked to judge answers.** There is no "Was this answer right?" under an answer and the
+  page sends no rating; the engine refuses one sent to it anyway. A visitor cannot know whether an answer
+  about WenJun is right, so that is his to say, in the engine's dashboard. Do not add a public vote here.
 - **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
   script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
 - **The engine can be asleep.** Its host stops it when idle and takes about a minute to start it. From 06:00
@@ -61,7 +64,7 @@ sentence at a time, as they arrive.
 
 Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is
 changed in `ask_wj/site.json`; then run `python scripts/export_site.py ../portfolio/ask/site.js` there and
-commit the result here. Starter questions are answered instantly only when this copy matches the engine's
-word for word. An email address never goes into this repo: the engine sends the links.
+commit the result here. Starter questions get their kept answer, without a call to the model, only when this
+copy matches the engine's word for word. An email address never goes into this repo: the engine sends the links.
 
 Another site that should show the chat has to be added to `origins` in `ask_wj/site.json` first.

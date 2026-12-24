@@ -224,7 +224,7 @@ a { color: inherit; }
 .fineprint { margin: 12px 4px 0; color: var(--mist); font-size: 13px; line-height: 1.5; }
 #quota { color: var(--soft); font-weight: 600; }
 .reach a { margin-left: 10px; color: var(--soft); font-weight: 600; text-underline-offset: 0.2em; white-space: nowrap; }
-.reach a:hover, .rate button:hover, .notice button:hover { color: var(--firefly); }
+.reach a:hover, .notice button:hover { color: var(--firefly); }
 
 /* Starter questions ------------------------------------------------------------------------------------ */
 .start { margin-top: 26px; }
@@ -320,7 +320,7 @@ a { color: inherit; }
   transition: transform 0.15s;
 }
 .turn.is-collapsed .chevron { transform: rotate(-45deg); }
-.turn.is-collapsed .a, .turn.is-collapsed .rate { display: none; }
+.turn.is-collapsed .a, .turn.is-collapsed .turn-note { display: none; }
 .turn.is-collapsed .q { margin-bottom: 0; }
 
 .a { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr); }
@@ -344,9 +344,7 @@ a { color: inherit; }
 .waiting { display: inline-block; width: 9px; height: 9px; margin-right: 10px; border-radius: 50%; background: var(--firefly); box-shadow: 0 0 12px 3px rgba(200, 238, 115, 0.65); animation: firefly 1.05s ease-in-out infinite; }
 @keyframes firefly { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 45% { opacity: 1; transform: scale(1.15); } }
 
-.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 14px; padding-left: var(--mark); color: var(--mist); font-size: 14px; }
-.rate button { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; }
-.rate button[aria-pressed="true"] { color: var(--firefly); font-weight: 700; text-decoration: none; }
+.turn-note { margin-top: 14px; padding-left: var(--mark); color: var(--mist); font-size: 14px; }
 
 .noscript { position: relative; z-index: 40; max-width: 40rem; margin: 6rem auto; padding: 0 1.25rem; }
 

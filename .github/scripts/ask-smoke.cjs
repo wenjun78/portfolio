@@ -42,6 +42,9 @@ function checkFiles() {
     assert(!/github\.com/i.test(text), name + " must not link to github.com");
   }
 
+  // Visitors are not asked whether an answer was right, and the page has nothing that could send a rating.
+  assert(!/\/api\/feedback/.test(read("ask.js")), "ask.js must not send ratings: judging answers is the owner's, in the engine's dashboard");
+
   const site = JSON.parse(read("site.js").replace(/^[\s\S]*?window\.ASK_SITE\s*=\s*/, "").replace(/;\s*$/, ""));
   assert(Array.isArray(site.suggestions) && site.suggestions.length >= 3, "site.js needs the starter questions");
   say("files: versions are current, the policy is strict, no contact details are stored in the page");
@@ -74,6 +77,19 @@ async function checkEngine(engine, site) {
   assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's (they would not be replayed)");
   assert.deepEqual(site.translations?.zh?.suggestions, live.translations?.zh?.suggestions, "ask/site.js: Chinese starter questions differ from the engine's");
   say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s and allows " + ORIGIN + "; starter questions match");
+
+  // Whether an answer about the owner was right is not the public's to decide: the engine must not ask visitors
+  // to judge answers, and must refuse a mark that is sent to it anyway.
+  assert.equal(live.feedback, false, "the engine still asks visitors to rate answers");
+  const mark = await reach(engine + "/api/feedback", {
+    method: "POST",
+    headers: { Origin: ORIGIN, "Content-Type": "application/json", "X-Visitor": "new" },
+    body: JSON.stringify({ turn_id: "0".repeat(32), value: -1 }),
+  }, 30000);
+  assert.equal(mark.status, 404, "the engine must refuse a rating");
+  // "That answer can't be rated." would mean ratings are on and only this made-up answer was turned away.
+  assert.match((await mark.json()).detail || "", /^Answers can't be rated/, "the engine must refuse every rating, not just this one");
+  say("engine: visitors are not asked to rate answers, and a rating sent anyway is refused");
 
   const preflight = { method: "OPTIONS", headers: { Origin: ORIGIN, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,x-visitor" } };
   const allowed = await reach(engine + "/api/chat", preflight, 30000);
@@ -165,7 +181,8 @@ async function checkPage() {
       assert(!(await page.locator(".turn .a-body.is-error").count()), "the page showed an error: " + answer);
       assert(answer.length > 40, "the answer is too short: " + answer);
       assert(!/\[\d{1,2}\]/.test(answer), "citation markers must not show");
-      assert(await page.locator(".turn .rate button").count(), "a finished answer can be rated");
+      assert(!/answer right|回答正确/.test(await page.locator("#transcript").innerText()), "visitors must not be asked whether an answer was right");
+      assert.equal(await page.locator(".turn button:not(.q-toggle)").count(), 0, "an answer must not come with buttons to judge it");
       say("page: asked \"" + question + "\" and had the whole answer after " + ((Date.now() - began) / 1000).toFixed(1) + " s");
       say("      " + answer.replace(/\s+/g, " ").slice(0, 160) + "…");
     }
