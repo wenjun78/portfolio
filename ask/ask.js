@@ -43,7 +43,7 @@
       waking: function (mascot) { return mascot + " is connecting. The six prepared answers are ready."; },
       wakingTurn: function (mascot) { return mascot + " is waking up…"; },
       thinking: function (mascot) { return mascot + " is thinking…"; },
-      unreachable: function (mascot, first) { return "Live chat is unavailable. Prepared answers still work."; },
+      unreachable: "Live chat is unavailable. Prepared answers still work.",
       retry: "Reconnect",
       prepared: "Prepared answer from WenJun’s portfolio.",
       related: "Live answer unavailable. This prepared answer covers a related topic.",
@@ -83,7 +83,7 @@
       waking: function (mascot) { return mascot + " 正在连接，可以先查看六个预设回答。"; },
       wakingTurn: function (mascot) { return mascot + " 正在醒来…"; },
       thinking: function (mascot) { return mascot + " 正在思考…"; },
-      unreachable: function (mascot, first) { return "实时问答暂时不可用，仍可查看预设回答。"; },
+      unreachable: "实时问答暂时不可用，仍可查看预设回答。",
       retry: "重新连接",
       prepared: "来自 WenJun 作品集的预设回答。",
       related: "暂时无法实时回答，以下是相关主题的预设回答。",
@@ -152,7 +152,7 @@
       method: options.method || "GET",
       headers: headers,
       body: options.body,
-      signal: options.signal || AbortSignal.timeout(6000),
+      signal: options.signal || (AbortSignal.timeout && AbortSignal.timeout(6000)),
       mode: "cors",
       credentials: "omit",
       cache: "no-store",
@@ -452,7 +452,7 @@
       notice.textContent = T.waking(who.mascot);
       notice.hidden = false;
     } else if (engine === "down") {
-      notice.replaceChildren(document.createTextNode(T.unreachable(who.mascot, who.first)));
+      notice.replaceChildren(document.createTextNode(T.unreachable));
       var retry = el("button", "", T.retry);
       retry.type = "button";
       retry.addEventListener("click", reconnect);
@@ -666,12 +666,15 @@
   // enough context to resolve "which one?" without sending a second chat request.
   function withContext(question, limit) {
     if (!lastPrepared) return question;
+    var other = prepared.related(question, lang);
+    if (other && other !== lastPrepared) return question;
     var subject = lastPrepared.question;
     var summary = lastPrepared.answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
     var prefix = lang === "zh" ? "\n\n上一条预设问答：" : "\n\nPrevious portfolio topic: ";
     var short = question + prefix + subject;
     var full = short + " " + summary;
-    if (full.length <= limit) return full;
+    // For short, referential follow-ups include the list the visitor just read.
+    if (full.length <= limit && /\b(it|they|them|one|those|these|that|this|which|first|second|third|more)\b|这个|那个|哪些|其中|更多|第[一二三]|具体/i.test(question)) return full;
     return short.length <= limit ? short : question;
   }
 
@@ -813,9 +816,9 @@
           var chunk = await reader.read();
           if (chunk.done) break;
           watchdog(25000);
-          buffer += decoder.decode(chunk.value, { stream: true });
+          buffer = (buffer + decoder.decode(chunk.value, { stream: true })).replace(/\r\n/g, "\n");
           var boundary;
-          while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+          while (!finished && !failed && (boundary = buffer.indexOf("\n\n")) !== -1) {
             var block = buffer.slice(0, boundary);
             buffer = buffer.slice(boundary + 2);
             var event = "message";
@@ -836,7 +839,7 @@
         if (!answer) showError(view, T.stopped);
       } else if (!failed) {
         failed = true;
-        showError(view, engine === "down" ? T.unreachable(names().mascot, names().first) : T.dropped);
+        showError(view, engine === "down" ? T.unreachable : T.dropped);
       }
     }
 
@@ -847,6 +850,7 @@
       failed = true;
       showError(view, T.droppedEarly);
     }
+    // A manual Stop should stay stopped. An incomplete stream is never a complete answer.
     if (prepared && !stopped && (failed || !finished)) {
       voice.stop();
       offerPrepared(view, question);
@@ -945,6 +949,10 @@
           var view = buildTurn(question, cursor);
           paintAnswer(view, turn.answer);
           view.body.removeAttribute("aria-busy");
+          if (turn.complete === false) {
+            view.note.textContent = T.incomplete;
+            view.note.hidden = false;
+          }
           lastLiveId = turn.turn_id;
           skipLocal(lastLiveId);
         });

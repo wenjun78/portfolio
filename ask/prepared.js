@@ -6,7 +6,7 @@ window.AskPrepared = (function () {
   var topics = [
     {
       id: "work",
-      match: /\b(?:lenovo|ai (?:work|engineer(?:ing)?|systems?|experience)|customer master|nl.to.sql|data pipelines?|career|work experience)\b|联想|客户主数据|工作经历|人工智能工作/i,
+      match: /\b(?:lenovo|ai (?:work|engineer(?:ing)?|systems?|experience)|customer master|nl[ -]to[ -]sql|data pipelines?|career|work experience)\b|联想|客户主数据|工作经历|人工智能工作/i,
       en: {
         question: "What kind of AI work does WenJun do?",
         answer: "WenJun builds AI tools that help people find answers in company data. At [Lenovo](https://wenjun78.github.io/portfolio/#approach), he led development of the Customer Master Data Assistant, which turns everyday questions into read-only SQL queries across more than 13 million customer records. He also works on the data pipelines and access controls behind these systems."
@@ -18,7 +18,7 @@ window.AskPrepared = (function () {
     },
     {
       id: "rag",
-      match: /\b(?:rag|retrieval.augmented|llms?|agents?|langflow|langgraph|mcp|confluence|jira|copilot studio)\b|检索增强|智能体|大模型/i,
+      match: /\b(?:rag|retrieval[ -]augmented|llms?|agents?|langflow|langgraph|mcp|confluence|jira|copilot studio)\b|检索增强|智能体|大模型/i,
       en: {
         question: "What is WenJun's experience with RAG and LLM agents?",
         answer: "At Lenovo, WenJun built an MCP-enabled RAG assistant in Langflow that respects each user’s permissions and makes Jira and Confluence updates searchable within 30 seconds. He also tested a separate Copilot Studio agent on 100+ questions. His own [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot.html) uses LangGraph to turn business questions into SQL."
@@ -42,7 +42,7 @@ window.AskPrepared = (function () {
     },
     {
       id: "paper",
-      match: /\b(?:publications?|papers?|journals?|published|co.authored|shap|cgpa|academic performance|undergraduates?)\b|论文|发表|期刊|学业表现/i,
+      match: /\b(?:publications?|papers?|journals?|published|co[ -]?authored|shap|cgpa|academic performance|undergraduates?)\b|论文|发表|期刊|学业表现/i,
       en: {
         question: "Tell me about WenJun's publication",
         answer: "WenJun co-authored a [2026 paper in Asia Pacific Education Review](https://doi.org/10.1007/s12564-026-10124-y) on predicting university students’ academic performance. He led the machine learning analysis of 3,639 undergraduates across 20 model configurations. SHAP identified age, mental well-being, extraversion and conscientiousness as the strongest predictors of cumulative GPA."
@@ -66,7 +66,7 @@ window.AskPrepared = (function () {
     },
     {
       id: "contact",
-      match: /\b(?:contact|reach|linkedin|e.mail|email|connect|get in touch|message him)\b|联系|联络|领英|邮箱|电邮/i,
+      match: /\b(?:contact|reach|linkedin|e-?mail|connect|get in touch|message him)\b|联系|联络|领英|邮箱|电邮/i,
       en: {
         question: "How can I contact WenJun?",
         answer: "You can message WenJun on [LinkedIn](https://www.linkedin.com/in/wjun/). He welcomes conversations about AI engineering, machine learning and applied research."
@@ -94,7 +94,7 @@ window.AskPrepared = (function () {
 
   // A loose match is only a labelled suggestion after live help fails, never a substitute for a live question.
   function related(text, lang) {
-    if (/\b(?:salary|pay|age|family|medical history|health|address|phone|private)\b|年龄|薪资|工资|家人|住址|电话|隐私/i.test(text)) return null;
+    if (/\b(?:salary|pay|age|family|personal|medical history|health|home address|street address|phone|private)\b|年龄|薪资|工资|家人|住址|电话|隐私/i.test(text)) return null;
     var matches = topics.filter(function (topic) { return topic.match.test(text); });
     if (matches.length > 1) matches = matches.filter(function (topic) { return topic.id !== "work"; });
     return matches.length === 1 ? matches[0][lang] : null;

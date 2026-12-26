@@ -13,6 +13,8 @@ const errors = [];
 const posts = [];
 let mode;
 const conversation = "a".repeat(32);
+const turnID = "c".repeat(32);
+let saved = [];
 
 async function serve(route) {
   const req = route.request();
@@ -31,14 +33,18 @@ async function serve(route) {
     case "/api/visit":
       return reply({ visitor: "b".repeat(32) });
     case "/api/history":
-      return reply({ turns: [], questions_limit: 12, questions_left: mode === "exhausted" ? 0 : 12 });
+      return reply({ turns: url.searchParams.get("conversation_id") === conversation ? saved : [], questions_limit: 12, questions_left: mode === "exhausted" ? 0 : 12 });
     case "/api/chat": {
       posts.push(req.postDataJSON());
+      if (mode === "waiting") return;
+      if (mode === "lost") return route.abort();
+      if (mode === "429") return reply({ code: "visitor_limit", questions_left: 0 }, 429);
       if (mode === "503") return reply({ detail: "Service unavailable" }, 503);
       const events = mode === "model-error" ? [["error", { code: "model" }]] : [
         ["meta", { conversation_id: conversation, questions_left: 11 }],
-        ["delta", { text: "A live " }], ["delta", { text: "response." }], ["done", {}],
+        ["delta", { text: "A live " }], ["delta", { text: "response." }], ["done", { turn_id: turnID }],
       ];
+      if (mode === "partial") events.pop();
       const body = events.map(([name, data]) => "event: " + name + "\ndata: " + JSON.stringify(data) + "\n\n").join("");
       return route.fulfill({ headers, contentType: "text/event-stream", body });
     }
@@ -108,6 +114,50 @@ async function checkChat(page) {
   assert.equal(posts.at(-1).conversation_id, "");
   assert.equal(posts.length, 6);
   console.log("503, model error, unrelated question, streaming, context and reset passed");
+
+  // Reload a mixed local/live conversation with a second prepared turn after the server's answer.
+  await page.locator("#restart").click();
+  await page.locator("#starters .starter").nth(4).click();
+  await send("Which one uses SQL?");
+  assert.match(posts.at(-1).message, /BI Copilot/);
+  saved = [{ turn_id: turnID, question: posts.at(-1).message, answer: "A live response.", complete: true }];
+  await send("Which certifications does WenJun hold?");
+  assert.equal(posts.length, 7);
+  await page.reload();
+  await page.locator("#quota").waitFor();
+  assert.deepEqual(await page.locator(".q-text").allTextContents(), [
+    "What projects are in WenJun's portfolio?", "Which one uses SQL?", "Which certifications does WenJun hold?",
+  ]);
+  await send("What about his publication?");
+  assert.equal(posts.at(-1).message, "What about his publication?", "unrelated topics must stay separate");
+  await page.locator("#restart").click();
+  saved = [];
+
+  mode = "waiting";
+  await page.locator("#question").fill("Tell me more about his latest paper");
+  const waiting = page.waitForRequest(api + "/api/chat");
+  await page.locator("#ask").click();
+  await waiting;
+  await page.locator("#ask").click();
+  await page.getByText("Stopped.", { exact: true }).first().waitFor();
+  assert.equal(await page.locator(".turn[data-source]").count(), 0, "Stop must not trigger a fallback");
+  mode = "partial";
+  assert.match(await (await send("What has he published?")).innerText(), /SHAP/);
+  mode = "lost";
+  const before = posts.length;
+  assert.match(await (await send("How can I reach him?")).innerText(), /LinkedIn/);
+  assert.equal(posts.length, before + 1, "a lost response must not trigger a second billable request");
+  mode = "429";
+  assert.match(await (await send("What are his credentials?")).innerText(), /AWS/);
+  const used = posts.length;
+  await page.locator("#lang-toggle").click();
+  assert.match(await (await send("他的论文结论是什么？")).innerText(), /SHAP/);
+  const privateQuestion = await send("他的薪资和工作经历是什么？");
+  assert.equal(await privateQuestion.locator(".starter").count(), 6);
+  await privateQuestion.locator(".starter").last().click();
+  assert.match(await page.locator(".turn").last().innerText(), /LinkedIn/);
+  assert.equal(posts.length, used, "exhausted quota must prevent additional chat requests");
+  console.log("Mixed history, topic change, Stop, partial streams, dropped requests, quota and privacy passed");
 }
 
 (async () => {
