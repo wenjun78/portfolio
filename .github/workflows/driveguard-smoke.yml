@@ -23,5 +23,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Exercise published console in Chromium
         env:
-          DRIVEGUARD_VERCEL_URL: ${{ vars.DRIVEGUARD_VERCEL_URL }}
+          DRIVEGUARD_VERCEL_URL: ${{ vars.DRIVEGUARD_VERCEL_URL || 'https://driveguard-nine.vercel.app/' }}
         run: node driveguard-console/smoke.cjs
