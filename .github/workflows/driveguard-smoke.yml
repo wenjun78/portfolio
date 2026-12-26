@@ -1,9 +1,17 @@
 name: DriveGuard browser smoke test
 on:
+  pull_request:
+    paths:
+      - 'driveguard/**'
+      - 'driveguard-console/**'
+      - 'driveguard.html'
+      - '.github/workflows/driveguard-smoke.yml'
   push:
     branches: [main]
     paths:
+      - 'driveguard/**'
       - 'driveguard-console/**'
+      - 'driveguard.html'
       - '.github/workflows/driveguard-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -21,7 +29,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: Exercise published console in Chromium
+      - name: Check the Pages build and fallback in Chromium
+        if: github.event_name == 'pull_request'
+        run: node driveguard-console/smoke.cjs --offline
+      - name: Exercise both published consoles in Chromium
+        if: github.event_name != 'pull_request'
         env:
           DRIVEGUARD_VERCEL_URL: ${{ vars.DRIVEGUARD_VERCEL_URL || 'https://driveguard-nine.vercel.app/' }}
         run: node driveguard-console/smoke.cjs
