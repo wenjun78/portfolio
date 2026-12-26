@@ -1,24 +1,17 @@
-# BI Copilot remains on Render. Ask WJ uses Vercel and needs no scheduled wake-up calls.
-name: keep-warm
-
+name: BI Copilot health check
 on:
-  schedule:
-    # Away from the top of the hour, where GitHub drops fewer runs. Times are UTC; Malaysia is UTC+8.
-    - cron: "7 22 * * *" # 06:07
-    - cron: "37 22 * * *" # 06:37
-    - cron: "7 23 * * *" # 07:07
-    - cron: "23 2 * * *" # 10:23
-    - cron: "23 6 * * *" # 14:23
-    - cron: "23 10 * * *" # 18:23
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  ping:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Ping BI Copilot
+      - name: Verify the Vercel API and GitHub Pages access without calling the model
         run: |
-          url=https://bicopilot.onrender.com/healthz
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 --retry 2 --retry-delay 15 "$url" || echo 000)
-          echo "$url -> $code"
+          curl --fail --silent --show-error --max-time 70 --retry 1 \
+            -H 'Origin: https://wenjun78.github.io' -D headers.txt \
+            https://bicopilot-orpin.vercel.app/healthz -o health.json
+          grep -Eiq '^access-control-allow-origin:[[:space:]]*https://wenjun78\.github\.io[[:space:]]*$' headers.txt
+          jq -e '.ok == true and .llm == "openai" and .dialect == "postgresql" and .vector_backend == "pg"' health.json
