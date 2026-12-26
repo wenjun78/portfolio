@@ -73,7 +73,7 @@ async function checkPages(browser) {
     return route.fulfill({path:path.join(__dirname,"..",file)});
   });
   try {
-    // Exercise the bundled fallback with both remote data sources unavailable.
+    // The complete snapshot, including inference, must work without the source repository.
     for(const alias of ["driveguard","driveguard-console/"]){
       await page.goto(home+alias+"?src=old#overview",{waitUntil:"commit"});
       await page.waitForURL(consoleUrl+"?src=old#overview");
@@ -82,6 +82,13 @@ async function checkPages(browser) {
       await page.locator('a[data-view="monitoring"]').click();
       await page.waitForSelector("#mon-table tbody tr");
       assert.equal(page.url(),consoleUrl+"?src=old#monitoring");
+      await page.locator('a[data-view="alerts"]').click();
+      await page.waitForSelector("#al-table tbody tr.clickable");
+      await page.waitForFunction(()=>document.querySelector("#dr-meta")?.children.length>=4);
+      await page.locator('a[data-view="predict"]').click();
+      await page.locator("#pf-preset").click();
+      await page.locator("#pf-manual button[type=submit]").click();
+      await page.waitForSelector("#pf-result .result-p");
     }
     await page.goto(home+"driveguard.html");
     assert.equal(page.url(),home+"driveguard.html");

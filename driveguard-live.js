@@ -1,10 +1,6 @@
-// DriveGuard figures on this site follow the champion model that is scoring the fleet.
-// The driveguard repository's daily workflow publishes app_snapshot/model.json and overview.json on the snapshot branch after each successful run;
-// this script reads those files and fills every [data-dg] element. The text
-// already in the page is the fallback (it is refreshed by the same workflow), so nothing breaks offline.
-// Keys mirror scripts/refresh_docs.py in the repository.
+// Use the same public snapshot as the fleet console on both hosts.
 (() => {
-  const BASE = "https://raw.githubusercontent.com/wenjun78/driveguard/snapshot/app_snapshot/";
+  const BASE = new URL("driveguard-console/initial/", document.currentScript.src).href;
   const EPOCH = Date.UTC(1970, 0, 1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dmy = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
