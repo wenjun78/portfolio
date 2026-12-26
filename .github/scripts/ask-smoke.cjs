@@ -68,6 +68,13 @@ async function reach(url, options, patience) {
   }
 }
 
+// Vercel says in every reply where it ran: "<region the request arrived at>::<region the engine ran in>::<id>".
+// How far the engine is from its database decides how long a visitor waits before the first word.
+function ranIn(response) {
+  const parts = (response.headers.get("x-vercel-id") || "").split("::");
+  return parts.length >= 3 ? " (arrived at " + parts[0] + ", ran in " + parts[parts.length - 2] + ")" : "";
+}
+
 async function checkEngine(engine, site) {
   const began = Date.now();
   const response = await reach(engine + "/api/site", { headers: { Origin: ORIGIN } }, 180000);
@@ -78,7 +85,7 @@ async function checkEngine(engine, site) {
   assert(!("origins" in live), "the engine must not publish its access list");
   assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's (they would not be replayed)");
   assert.deepEqual(site.translations?.zh?.suggestions, live.translations?.zh?.suggestions, "ask/site.js: Chinese starter questions differ from the engine's");
-  say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s and allows " + ORIGIN + "; starter questions match");
+  say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s" + ranIn(response) + " and allows " + ORIGIN + "; starter questions match");
   // Without a model the engine still answers, by quoting its notes: a page that looks alive and is not.
   assert.equal(live.model_connected, true, "the engine has no language model connected (its LLM_API_KEY is missing)");
 
@@ -136,7 +143,7 @@ async function timeAnswer(engine, question) {
     if (first === null && stream.includes("event: delta")) first = Date.now() - began;
   }
   assert(stream.includes("event: done"), "the reply did not finish");
-  say("engine: asked directly, the reply opened after " + opened + " ms, its first words came after " + first + " ms and it finished after " + (Date.now() - began) + " ms");
+  say("engine: asked directly, the reply opened after " + opened + " ms, its first words came after " + first + " ms and it finished after " + (Date.now() - began) + " ms" + ranIn(response));
 }
 
 // Both pages' policies forbid eval, which waitForFunction needs, so poll from out here instead.
