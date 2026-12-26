@@ -53,7 +53,8 @@ function checkFiles() {
 }
 
 async function reach(url, options, patience) {
-  // The engine sleeps when idle and takes about a minute to start; its host holds or refuses requests meanwhile.
+  // The engine may be starting: seconds where its host starts it for a request, about a minute where the host
+  // had put it to sleep. The host holds or refuses requests meanwhile.
   const until = Date.now() + patience;
   for (;;) {
     try {
@@ -197,16 +198,20 @@ async function checkPage(engine) {
     // Wait for Pages to serve this commit's page. Pages lets a browser keep a page for ten minutes, so a copy
     // taken a moment before the new one was published would be handed back on every later try, and a published
     // page would be reported as missing. Each try therefore asks under an address this browser has not seen.
+    // A commit that changes only the engine's address leaves every file's version as it was, so the page is
+    // this commit's when it carries this commit's script and names this commit's engine.
     const version = (read("index.html").match(/ask\.js\?v=([0-9a-f]+)/) || [])[1];
+    const names = (read("index.html").match(/<meta name="ask-api" content="[^"]+">/) || [])[0];
+    const current = (text) => text.includes("ask.js?v=" + version) && text.includes(names);
     let served = "";
     for (let attempt = 0; attempt < 60; attempt++) {
       errors.length = 0; // a page that Pages has not published yet is a 404, and not this page's fault
       const response = await page.goto(PAGE + "?lang=en&try=" + attempt + "-" + Date.now(), { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => null);
       served = response && response.ok() ? await response.text() : "";
-      if (served.includes("ask.js?v=" + version)) break;
+      if (current(served)) break;
       await sleep(10000);
     }
-    assert(served.includes("ask.js?v=" + version), "the published page is not this commit's (still building, or the build failed)");
+    assert(current(served), "the published page is not this commit's (still building, or the build failed)");
     assert.equal(await page.locator("#headline").textContent(), "Ask Capy about WenJun.");
     assert.equal(await page.locator(".starter").count(), 6);
 

@@ -7,8 +7,9 @@ at night, a question box, and answers about WenJun that arrive as they are writt
 
 - **The page is static.** Everything in `ask/` is plain HTML, CSS and JavaScript served by GitHub Pages. No
   key, token or secret is in this repo.
-- **The answers come from the engine**, the `ask_wj` service (`https://ask-wj.onrender.com`, named in
-  `<meta name="ask-api">`). The page calls it from the visitor's browser. The engine answers this site's origin
+- **The answers come from the engine**, the `ask_wj` service (`https://ask-wj-rs7s.vercel.app`, named in
+  `<meta name="ask-api">`, in the policy and in the early connection: all three in `index.html`). The page
+  calls it from the visitor's browser. The engine answers this site's origin
   and no other, on its visitor routes only, and never offers its dashboard API to any site.
 - **No cookie crosses sites.** The page keeps its own visitor id in the browser (`localStorage`): it sends
   `X-Visitor: new` on its first call, stores the id the engine replies with, and sends that from then on. The
@@ -18,11 +19,13 @@ at night, a question box, and answers about WenJun that arrive as they are writt
   about WenJun is right, so that is his to say, in the engine's dashboard. Do not add a public vote here.
 - **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
   script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
-- **The engine can be asleep.** Its host stops it when idle and takes about a minute to start it. From 06:00
-  to 01:00 Malaysia time it keeps itself awake once something has woken it (`keep_awake` in
-  `ask_wj/site.json`; `.github/workflows/keep-warm.yml` here is the morning alarm). Outside those hours, or
-  if the alarm was missed, the page is still complete (`site.js` is its own copy of the page copy), says
-  "Capy is waking up" while it waits, and sends a question that was asked meanwhile once the engine is up.
+- **The engine starts when it is asked.** Since 26 Dec 2026 it runs on Vercel, which starts it for a request
+  and stops it when none come; the first reply after a quiet spell takes longer, because the engine and its
+  database both have to start. The page is complete meanwhile (`site.js` is its own copy of the page copy),
+  says "Capy is waking up" while it waits, and sends a question that was asked meanwhile once the engine is up.
+  Before that the engine ran on Render's free plan, which stopped it when idle and took about a minute to
+  start it; `keep_awake` in `ask_wj/site.json` and the alarm in `.github/workflows/keep-warm.yml` belong to
+  that host. Render suspended it on 25 Dec 2026, when the month's free hours had run out.
 
 ## The river
 
