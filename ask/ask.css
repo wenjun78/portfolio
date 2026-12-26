@@ -330,6 +330,7 @@ a { color: inherit; }
 .a-body > :last-child { margin-bottom: 0; }
 .a-body p { margin: 0 0 0.8em; }
 .a-body ul, .a-body ol { margin: 0 0 0.8em; padding-left: 1.25em; }
+.a-body .starters { list-style: none; padding: 0; }
 .a-body li { margin-bottom: 0.3em; }
 .a-body li::marker { color: var(--mist); }
 .a-body strong { color: var(--paper); font-weight: 650; }

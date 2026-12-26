@@ -1,16 +1,4 @@
-# Wakes the Ask engine (and the BI Copilot demo) so the day's first visitor does not meet a sleeping instance.
-# Render stops a free service after 15 idle minutes and needs about a minute to start it again.
-#
-# This workflow is the alarm clock, not what keeps anything awake. It used to ask for a ping every ten minutes
-# for fifteen hours a day; GitHub ran about two of those ninety a day, so both services slept almost all the
-# time. The Ask engine now holds itself awake once it is up (06:00 to 01:00 Malaysia time: "keep_awake" in
-# ask_wj's site.json), so these runs only have to wake it: three tries as its hours begin, and three more
-# through the day in case it was restarted and went back to sleep.
-#
-# Free hours: Render gives the workspace 750 instance hours a month for all its free services together and
-# suspends them all when they are used up. The Ask engine's 19 hours a day are about 590. Each run here also
-# wakes BI Copilot for about a quarter of an hour, at most 50 hours a month; otherwise BI Copilot sleeps until
-# someone opens it. DriveGuard is static on GitHub Pages and needs none of this.
+# BI Copilot remains on Render. Ask WJ uses Vercel and needs no scheduled wake-up calls.
 name: keep-warm
 
 on:
@@ -29,11 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Ping health endpoints
+      - name: Ping BI Copilot
         run: |
-          for url in \
-            https://ask-wj.onrender.com/healthz \
-            https://bicopilot.onrender.com/healthz; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 --retry 2 --retry-delay 15 "$url" || echo 000)
-            echo "$url -> $code"
-          done
+          url=https://bicopilot.onrender.com/healthz
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 --retry 2 --retry-delay 15 "$url" || echo 000)
+          echo "$url -> $code"

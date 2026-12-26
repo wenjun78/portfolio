@@ -48,6 +48,11 @@ function checkFiles() {
 
   const site = JSON.parse(read("site.js").replace(/^[\s\S]*?window\.ASK_SITE\s*=\s*/, "").replace(/;\s*$/, ""));
   assert(Array.isArray(site.suggestions) && site.suggestions.length >= 3, "site.js needs the starter questions");
+  const prepared = require("node:vm").runInNewContext(read("prepared.js") + "\nwindow.AskPrepared;", { window: {} });
+  for (const list of [site.suggestions, site.translations.zh.suggestions]) {
+    assert.equal(list.length, 6);
+    for (const question of list) assert(prepared.exact(question)?.answer, "Missing local answer for " + question);
+  }
   say("files: versions are current, the policy is strict, no contact details are stored in the page");
   return { engine, site };
 }
@@ -219,6 +224,11 @@ async function checkPage(engine) {
       await sleep(10000);
     }
     assert(current(served), "the published page is not this commit's (still building, or the build failed)");
+    const landing = await reach(new URL("../?check=" + Date.now(), PAGE), {}, 30000);
+    assert.equal(landing.status, 200);
+    const home = await landing.text();
+    assert.equal((home.match(/href="ask\/"/g) || []).length, 2, "both published Ask links should open Pages");
+    assert(!home.includes("ask-wj.onrender.com"), "a homepage link still uses Render");
     assert.equal(await page.locator("#headline").textContent(), "Ask Capy about WenJun.");
     assert.equal(await page.locator(".starter").count(), 6);
 
@@ -227,6 +237,28 @@ async function checkPage(engine) {
     assert.equal((await context.cookies()).length, 0, "no cookie may be set");
     assert((await page.evaluate("window.AskScene.state().fireflies")) > 10, "the river did not draw");
     say("page: loaded from " + ORIGIN + ", connected to the engine, " + (await page.locator("#quota-count").textContent()));
+
+    // Exercise the actual Pages assets without any possibility of charging the model.
+    const attempts = [];
+    await page.route("**/api/chat", route => {
+      attempts.push(route.request().url());
+      return route.abort();
+    });
+    const quota = await page.locator("#quota-count").textContent();
+    for (const language of ["en", "zh"]) {
+      for (let index = 0; index < 6; index++) {
+        await page.locator("#starters .starter").nth(index).click();
+        const answer = page.locator('.turn[data-source="prepared"] .a-body:not([aria-busy])');
+        await answer.waitFor({ timeout: 3000 });
+        assert((await answer.innerText()).length > 20);
+        assert.equal(await page.locator(".turn .is-error").count(), 0);
+        await page.locator("#restart").click();
+      }
+      await page.locator("#lang-toggle").click();
+    }
+    assert.equal(await page.locator("#quota-count").textContent(), quota);
+    assert.deepEqual(attempts, [], "prepared questions must not reach the chat endpoint");
+    say("page: 12 English and Chinese starter answers, zero chat requests, unchanged quota");
 
     if (ASK) {
       const began = Date.now();

@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const folder = path.join(__dirname, "..", "..", "ask");
-const STAMPED = ["ask.css", "site.js", "md.js", "scene.js", "ask.js", "capy.svg"];
+const STAMPED = ["ask.css", "site.js", "md.js", "scene.js", "prepared.js", "ask.js", "capy.svg"];
 
 function stamp(html) {
   for (const name of STAMPED) {
