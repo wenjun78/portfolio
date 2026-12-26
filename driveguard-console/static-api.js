@@ -4,7 +4,8 @@
   const ROOT="https://raw.githubusercontent.com/wenjun78/driveguard/";
   const REPO="https://api.github.com/repos/wenjun78/driveguard/";
   const fallback=ROOT+"snapshot/app_snapshot/";
-  const local="./initial/";
+  // Resolve bundled snapshots alongside this script on both Pages and Vercel.
+  const local=new URL("initial/",document.currentScript.src).href;
   const cache=new Map();
   async function json(url){
     if(!cache.has(url))cache.set(url,fetch(url,{cache:"no-cache",signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw new Error("Snapshot file unavailable ("+r.status+")");return r.json();}).catch(e=>{cache.delete(url);throw e;}));

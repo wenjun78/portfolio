@@ -1,6 +1,18 @@
-const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const targets = ["https://wenjun78.github.io/portfolio/driveguard-console/"];
+const fs = require("node:fs");
+const path = require("node:path");
+const home = "https://wenjun78.github.io/portfolio/";
+const consoleUrl = home + "driveguard/";
+const targets = [consoleUrl];
+// Both deployments use the same HTML and assets. Only the asset paths differ.
+const read = name => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
+const pages = read("driveguard-console/index.html").replaceAll('="./', '="../driveguard-console/');
+if (process.argv.includes("--sync")) {
+  fs.writeFileSync(path.join(__dirname, "../driveguard/index.html"), pages);
+  process.exit(0);
+}
+assert.equal(read("driveguard/index.html"), pages, "Run node driveguard-console/smoke.cjs --sync");
+const { chromium } = require("playwright");
 const vercel = process.env.DRIVEGUARD_VERCEL_URL;
 if (vercel) {
   assert.match(vercel, /^https:\/\/[a-z0-9-]+\.vercel\.app\/?$/i,
@@ -14,7 +26,8 @@ async function checkConsole(browser, base) {
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
     let response;
-    for(let i=0;i<12;i++){
+    // A push can reach this workflow before Pages publishes the new folder.
+    for(let i=0;i<36;i++){
       response=await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
       if(response&&response.ok())break;
       await new Promise(r=>setTimeout(r,5000));
@@ -35,15 +48,54 @@ async function checkConsole(browser, base) {
     await page.locator("#pf-manual button[type=submit]").click();
     await page.waitForSelector("#pf-result .result-p",{timeout:60000});
     assert((await page.locator("#pf-result").textContent()).includes("on-device browser inference"));
+    assert.equal(page.url(),base+"#predict","Tab navigation must keep the console URL");
     assert.equal(errors.length,0,errors.join("\n"));
     console.log(base,"overview, alerts, drive history, monitoring, model, pipeline and on-device what-if all passed.");
   }finally{await page.close();}
+}
+
+async function checkPages(browser) {
+  for (const file of ["index.html", "driveguard.html"]) {
+    const html = read(file);
+    assert(html.includes('href="driveguard/"'));
+    assert(!html.includes("driveguard-nine.vercel.app"));
+  }
+  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:"block"});
+  page.setDefaultTimeout(8000);
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/*",route=>{
+    const url=new URL(route.request().url());
+    if(!url.href.startsWith(home)) return route.abort();
+    let file=url.pathname.slice(new URL(home).pathname.length);
+    if(file==="driveguard")file="driveguard.html";
+    if(file.endsWith("/"))file+="index.html";
+    return route.fulfill({path:path.join(__dirname,"..",file)});
+  });
+  try {
+    // Exercise the bundled fallback with both remote data sources unavailable.
+    for(const alias of ["driveguard","driveguard-console/"]){
+      await page.goto(home+alias+"?src=old#overview",{waitUntil:"commit"});
+      await page.waitForURL(consoleUrl+"?src=old#overview");
+      await page.waitForSelector("#ov-kpis .kpi");
+      assert.match(await page.locator("#banner").innerText(),/bundled historical snapshot/);
+      await page.locator('a[data-view="monitoring"]').click();
+      await page.waitForSelector("#mon-table tbody tr");
+      assert.equal(page.url(),consoleUrl+"?src=old#monitoring");
+    }
+    await page.goto(home+"driveguard.html");
+    assert.equal(page.url(),home+"driveguard.html");
+    assert.equal(await page.locator('a[href="driveguard/"]').count(),2);
+    assert.deepEqual(errors,[]);
+    console.log("Links, mobile navigation, both redirects and bundled data passed.");
+  } finally { await page.close(); }
 }
 
 (async()=>{
   const executablePath=process.env.DRIVEGUARD_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
   try{
-    for(const base of targets)await checkConsole(browser,base);
+    await checkPages(browser);
+    if(!process.argv.includes("--offline"))for(const base of targets)await checkConsole(browser,base);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
