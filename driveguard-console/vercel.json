@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "mkdir -p dist/initial dist/vendor && cp index.html app.css app.js browser-model.js static-api.js dist/ && cp initial/meta.json initial/model.json initial/monitoring.json initial/overview.json initial/pipeline.json dist/initial/ && cp vendor/chart.umd.js dist/vendor/",
+  "buildCommand": "sh build.sh",
   "outputDirectory": "dist",
   "headers": [
     {
