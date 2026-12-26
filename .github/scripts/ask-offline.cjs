@@ -1,0 +1,137 @@
+// Run with node .github/scripts/ask-offline.cjs after installing Playwright and Chromium.
+// Serve the repository under its Pages URL and intercept every request. No API keys or live traffic.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const { folder } = require("./ask-stamp.cjs");
+
+const home = "https://wenjun78.github.io/portfolio/";
+const chat = home + "ask/";
+const api = "https://ask-wj-rs7s.vercel.app";
+const headers = { "Access-Control-Allow-Origin": new URL(home).origin };
+const errors = [];
+const posts = [];
+let mode;
+const conversation = "a".repeat(32);
+
+async function serve(route) {
+  const req = route.request();
+  const url = new URL(req.url());
+  if (url.origin !== api) {
+    if (url.href === home) return route.fulfill({ path: path.join(folder, "../index.html") });
+    if (!url.href.startsWith(chat)) return route.abort();
+    return route.fulfill({ path: path.join(folder, url.pathname.slice("/portfolio/ask/".length) || "index.html") });
+  }
+  const reply = (json, status = 200) => route.fulfill({ headers, json, status });
+  switch (url.pathname) {
+    case "/api/site":
+      if (mode === "hanging") return; // intentionally leave the request pending
+      if (mode === "offline") return route.abort();
+      return reply({ model_connected: true });
+    case "/api/visit":
+      return reply({ visitor: "b".repeat(32) });
+    case "/api/history":
+      return reply({ turns: [], questions_limit: 12, questions_left: mode === "exhausted" ? 0 : 12 });
+    case "/api/chat": {
+      posts.push(req.postDataJSON());
+      if (mode === "503") return reply({ detail: "Service unavailable" }, 503);
+      const events = mode === "model-error" ? [["error", { code: "model" }]] : [
+        ["meta", { conversation_id: conversation, questions_left: 11 }],
+        ["delta", { text: "A live " }], ["delta", { text: "response." }], ["done", {}],
+      ];
+      const body = events.map(([name, data]) => "event: " + name + "\ndata: " + JSON.stringify(data) + "\n\n").join("");
+      return route.fulfill({ headers, contentType: "text/event-stream", body });
+    }
+    default:
+      errors.push("Unexpected API route " + url.pathname);
+      return route.abort();
+  }
+}
+
+async function checkStarters(page, state, language) {
+  mode = state;
+  await page.goto(chat + "?lang=" + language, { waitUntil: "domcontentloaded" });
+  if (state === "exhausted") await page.locator("#quota").waitFor();
+  const buttons = page.locator("#starters .starter");
+  const markers = [/SQL/, /Langflow/, /AWS/, /SHAP/, /DriveGuard/, /LinkedIn/];
+  assert.equal(await buttons.count(), markers.length);
+  for (const [index, marker] of markers.entries()) {
+    await buttons.nth(index).click();
+    const body = page.locator('.turn[data-source="prepared"] .a-body:not([aria-busy])');
+    await body.waitFor({ timeout: 1500 });
+    const text = await body.innerText();
+    assert.match(text, marker);
+    assert.equal(/[\u4e00-\u9fff]/.test(text), language === "zh");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+    await page.locator("#restart").click();
+    assert.equal(await page.locator(".turn").count(), 0);
+  }
+  assert.equal(posts.length, 0, "starter answers must never request a model");
+  console.log(language, state, "six instant answers, no model requests");
+}
+
+async function checkChat(page) {
+  async function send(text) {
+    await page.locator("#question").fill(text);
+    await page.locator("#ask").click();
+    const turn = page.locator(".turn").last();
+    await turn.locator(".a-body:not([aria-busy])").waitFor();
+    return turn;
+  }
+  mode = "503";
+  await page.goto(chat + "?lang=en");
+  await page.locator("#quota").waitFor();
+  const certs = await send("Which professional certificates does he have?");
+  assert.equal(await certs.getAttribute("data-source"), "related");
+  assert.match(await certs.innerText(), /AWS/);
+  assert(await certs.locator(".turn-note").isVisible());
+  mode = "model-error";
+  const paper = await send("Tell me more about his publication");
+  assert.equal(await paper.getAttribute("data-source"), "related");
+  assert.match(await paper.innerText(), /SHAP/);
+  const other = await send("What is the weather in London?");
+  assert(await other.locator(".starter").count() > 0, "unrelated question needs choices");
+  assert.equal(posts.length, 3, "try each unfamiliar question once");
+  await page.locator("#restart").click();
+
+  mode = "live";
+  await page.locator("#starters .starter").nth(1).click();
+  const follow = await send("How did he build it?");
+  assert.equal(await follow.locator(".a-body").innerText(), "A live response.");
+  assert.match(posts.at(-1).message, /RAG|Langflow/i);
+  await send("What did he learn?");
+  assert.equal(posts.at(-1).conversation_id, conversation);
+  await page.locator("#restart").click();
+  const fresh = "How did he handle the data migration?";
+  await send(fresh);
+  assert.equal(posts.at(-1).message, fresh);
+  assert.equal(posts.at(-1).conversation_id, "");
+  assert.equal(posts.length, 6);
+  console.log("503, model error, unrelated question, streaming, context and reset passed");
+}
+
+(async () => {
+  const browser = await chromium.launch(process.env.ASK_CHROME ? { executablePath: process.env.ASK_CHROME } : { channel: "chromium" });
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers: "block" });
+    page.setDefaultTimeout(5000);
+    await page.route("**/*", serve);
+    await page.goto(home);
+    const targets = await page.locator("a").evaluateAll(links => links.map(link => link.href));
+    assert.equal(targets.filter(href => href === chat).length, 2, "both portfolio links must open Ask on Pages");
+    assert(!targets.some(href => href.startsWith("https://ask-wj.onrender.com/")));
+    page.on("pageerror", error => errors.push(error.message));
+    await checkStarters(page, "hanging", "en");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await checkStarters(page, "offline", "zh");
+    await checkStarters(page, "exhausted", "en");
+    await checkStarters(page, "exhausted", "zh");
+    await checkChat(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

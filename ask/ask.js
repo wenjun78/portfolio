@@ -1,6 +1,6 @@
 /* Ask Capy: the chat.
 
-   The page is static. Answers come from the engine named in <meta name="ask-api"> (the ask_wj service), which
+   The six starter answers are public text served with this page. Other answers come from the engine named in <meta name="ask-api"> (the ask_wj service), which
    answers this site's origin only. No cookie crosses sites, so the page keeps its own visitor id: it sends
    X-Visitor: new on its first call, stores the id the engine replies with, and sends that from then on.
    The engine sleeps when nobody has asked for a while; the page says so (and Capy shuts its eyes) rather
@@ -11,6 +11,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var apiMeta = document.querySelector('meta[name="ask-api"]');
   var API = ((apiMeta && apiMeta.content) || "").replace(/\/+$/, "");
+  var prepared = window.AskPrepared;
   var scene = window.AskScene || { mood: function () {} };
 
   var transcript = $("transcript");
@@ -39,20 +40,23 @@
       portfolio: "Portfolio", explore: "Explore the portfolio",
       brandLabel: function (name) { return name + ": back to the portfolio"; },
       startersLabel: "Questions to start with",
-      waking: function (mascot) { return mascot + " is waking up. The first answer can take up to a minute."; },
+      waking: function (mascot) { return mascot + " is connecting. The six prepared answers are ready."; },
       wakingTurn: function (mascot) { return mascot + " is waking up…"; },
       thinking: function (mascot) { return mascot + " is thinking…"; },
-      unreachable: function (mascot, first) { return mascot + " can't be reached right now. Try again in a minute, or reach " + first + " through the links below."; },
-      retry: "Try again",
+      unreachable: function (mascot, first) { return "Live chat is unavailable. Prepared answers still work."; },
+      retry: "Reconnect",
+      prepared: "Prepared answer from WenJun’s portfolio.",
+      related: "Live answer unavailable. This prepared answer covers a related topic.",
+      choices: "A live answer isn’t available. Choose a prepared question below.",
       tooLong: function (n) { return "Keep questions under " + n + " characters."; },
       generic: "Something went wrong. Please try again.",
       stopped: "Stopped.", dropped: "The connection dropped. Please try again.",
       droppedEarly: "The connection dropped before an answer arrived. Please try again.",
       ready: "Answer ready.", incomplete: "Answer incomplete.",
       stoppedEarly: "Stopped before the answer finished.", cutOff: "The answer was cut off. Ask again to get the rest.",
-      quotaCount: function (left, limit) { return left + " of " + limit + " questions left today."; },
-      quotaWhy: "Each answer uses paid model tokens, so every visitor gets a daily allowance.",
-      quotaOut: function (limit, first) { return "You've used today's " + limit + " questions. Each answer uses paid model tokens, so the allowance resets tomorrow. The links below reach " + first + " directly."; },
+      quotaCount: function (left, limit) { return left + " of " + limit + " live questions left today."; },
+      quotaWhy: "Prepared answers don’t count towards this limit.",
+      quotaOut: function (limit, first) { return "You've used today's " + limit + " live questions. Prepared answers are still available."; },
       errors: {
         rate: "That's a lot of questions in a short time. Please wait a minute and try again.",
         site_limit: "The assistant has reached its daily limit. Please come back tomorrow.",
@@ -76,20 +80,23 @@
       portfolio: "作品集", explore: "浏览作品集",
       brandLabel: function (name) { return name + "：返回作品集"; },
       startersLabel: "可以先问这些问题",
-      waking: function (mascot) { return mascot + " 正在醒来，第一个回答可能需要等上一分钟。"; },
+      waking: function (mascot) { return mascot + " 正在连接，可以先查看六个预设回答。"; },
       wakingTurn: function (mascot) { return mascot + " 正在醒来…"; },
       thinking: function (mascot) { return mascot + " 正在思考…"; },
-      unreachable: function (mascot, first) { return "暂时联系不上 " + mascot + "。请一分钟后再试，或通过下方链接联系 " + first + "。"; },
-      retry: "重试",
+      unreachable: function (mascot, first) { return "实时问答暂时不可用，仍可查看预设回答。"; },
+      retry: "重新连接",
+      prepared: "来自 WenJun 作品集的预设回答。",
+      related: "暂时无法实时回答，以下是相关主题的预设回答。",
+      choices: "暂时无法实时回答，可以选择以下预设问题。",
       tooLong: function (n) { return "问题请控制在 " + n + " 个字符以内。"; },
       generic: "出了点问题，请再试一次。",
       stopped: "已停止。", dropped: "连接中断，请再试一次。",
       droppedEarly: "回答还没开始连接就中断了，请再试一次。",
       ready: "回答完成。", incomplete: "回答不完整。",
       stoppedEarly: "回答在完成前被停止。", cutOff: "回答被截断了，再问一次可以看到剩余部分。",
-      quotaCount: function (left, limit) { return "今天还可以提问 " + left + " / " + limit + " 个问题。"; },
-      quotaWhy: "每个回答都会消耗付费模型的 token，因此每位访客每天有提问上限。",
-      quotaOut: function (limit, first) { return "今天的 " + limit + " 个问题已用完。每个回答都会消耗付费模型的 token，明天会重新计算。想直接联系 " + first + "，请使用下方的链接。"; },
+      quotaCount: function (left, limit) { return "今天还可以实时提问 " + left + " / " + limit + " 个问题。"; },
+      quotaWhy: "预设回答不占用实时提问额度。",
+      quotaOut: function (limit, first) { return "今天的 " + limit + " 次实时提问额度已用完，仍可查看预设回答。"; },
       errors: {
         rate: "短时间内提问太多了，请稍等一分钟再试。",
         site_limit: "助手今天的总提问额度已用完，请明天再来。",
@@ -116,7 +123,6 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
-  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
 
   var params = new URLSearchParams(location.search);
   var lang = params.get("lang") || kept("localStorage", "askwj_lang");
@@ -146,7 +152,7 @@
       method: options.method || "GET",
       headers: headers,
       body: options.body,
-      signal: options.signal,
+      signal: options.signal || AbortSignal.timeout(6000),
       mode: "cors",
       credentials: "omit",
       cache: "no-store",
@@ -239,8 +245,8 @@
   }
   if (narrow.addEventListener) narrow.addEventListener("change", showPlaceholder);
 
-  function renderStarters(questions) {
-    var list = $("starters");
+  function renderStarters(questions, list) {
+    list = list || $("starters");
     list.replaceChildren();
     questions.forEach(function (text) {
       var item = el("li");
@@ -478,7 +484,7 @@
 
   function fetchSite() {
     var timer = new AbortController();
-    var timeout = setTimeout(function () { timer.abort(); }, 75000);
+    var timeout = setTimeout(function () { timer.abort(); }, 10000);
     return fetch(API + "/api/site", { mode: "cors", credentials: "omit", cache: "no-store", signal: timer.signal })
       .then(function (response) {
         if (!response.ok) throw new Error("status " + response.status);
@@ -487,31 +493,16 @@
       .finally(function () { clearTimeout(timeout); });
   }
 
-  // Asks the engine for its site file until it answers. A sleeping engine either holds the request until it
-  // is up or refuses for a while; both end here, within two and a half minutes or not at all.
+  // One attempt per connection. A failed or sleeping deployment must not block prepared answers.
   function wake() {
-    var began = Date.now();
-    var slow = setTimeout(function () { if (engine !== "awake") setEngine("waking"); }, 1800);
-    if (engine === "down") setEngine("waking");
-    function attempt() {
-      return fetchSite().catch(function () {
-        if (Date.now() - began > 150000) throw new Error("unreachable");
-        setEngine("waking");
-        return sleep(3000).then(attempt);
-      });
-    }
-    return attempt().then(
-      function (data) {
-        clearTimeout(slow);
-        setEngine("awake");
-        return data;
-      },
-      function (error) {
-        clearTimeout(slow);
-        setEngine("down");
-        throw error;
-      }
-    );
+    var slow = setTimeout(function () { setEngine("waking"); }, 1800);
+    return fetchSite().then(function (data) {
+      setEngine("awake");
+      return data;
+    }, function (error) {
+      setEngine("down");
+      throw error;
+    }).finally(function () { clearTimeout(slow); });
   }
 
   function visit() {
@@ -532,6 +523,7 @@
       .then(function () { return historyLoaded ? null : restoreHistory(); });
   }
   function reconnect() {
+    if (engine === "down") setEngine("waking");
     session = connect();
     session.catch(function () {}); // the notice under the question box already says so
     return session;
@@ -630,8 +622,73 @@
     var out = quota.left <= 0;
     $("quota-count").textContent = out ? T.quotaOut(quota.limit, names().first) : T.quotaCount(quota.left, quota.limit);
     $("quota-why").textContent = out ? "" : T.quotaWhy;
-    input.disabled = out;
-    askButton.disabled = out && !busy;
+    // Local answers and topic suggestions remain usable after the live quota runs out.
+  }
+
+  // Remember public starter choices only, never custom visitor text or live answers.
+  // "after" anchors a local turn to the last live turn when the transcript is restored.
+  var lastLiveId = "";
+  var localTurns = [];
+  var lastPrepared = null;
+
+  function paintPrepared(view, item, related) {
+    view.turn.dataset.source = related ? "related" : "prepared";
+    view.body.classList.remove("is-error");
+    paintAnswer(view, item.answer);
+    view.body.removeAttribute("aria-busy");
+    view.note.textContent = related ? T.related : T.prepared;
+    view.note.hidden = false;
+    lastPrepared = item;
+  }
+
+  function rememberPrepared(item, after) {
+    localTurns.push({ question: item.question, after: after });
+    localTurns = localTurns.slice(-40);
+    keep("sessionStorage", "askwj_prepared", JSON.stringify(localTurns));
+  }
+
+  function restorePrepared() {
+    var stored;
+    try { stored = JSON.parse(kept("sessionStorage", "askwj_prepared")); } catch (e) { return; }
+    if (!prepared || !Array.isArray(stored)) return;
+    stored.slice(-40).forEach(function (entry) {
+      var item = entry && typeof entry.question === "string" && prepared.exact(entry.question);
+      if (!item || (entry.after && (!conversationId || !ID.test(entry.after)))) return;
+      var view = buildTurn(item.question);
+      view.turn.dataset.after = entry.after || "";
+      paintPrepared(view, item, false);
+      localTurns.push({ question: item.question, after: entry.after || "" });
+    });
+    if (localTurns.length) setChatting(true);
+  }
+
+  // The server has no record of a prepared turn. Give the next live question just
+  // enough context to resolve "which one?" without sending a second chat request.
+  function withContext(question, limit) {
+    if (!lastPrepared) return question;
+    var subject = lastPrepared.question;
+    var summary = lastPrepared.answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    var prefix = lang === "zh" ? "\n\n上一条预设问答：" : "\n\nPrevious portfolio topic: ";
+    var short = question + prefix + subject;
+    var full = short + " " + summary;
+    if (full.length <= limit) return full;
+    return short.length <= limit ? short : question;
+  }
+
+  function offerPrepared(view, question) {
+    var related = prepared.related(question, lang);
+    if (related) {
+      paintPrepared(view, related, true);
+      statusLine.textContent = T.related;
+      voice.hear(related.answer, true);
+    } else {
+      var list = el("ul", "starters");
+      renderStarters(prepared.questions(lang), list);
+      view.body.classList.remove("is-error", "is-waiting");
+      view.body.removeAttribute("aria-busy");
+      view.body.replaceChildren(el("p", "", T.choices), list);
+      statusLine.textContent = T.choices;
+    }
   }
 
   function showError(view, message) {
@@ -663,10 +720,20 @@
     input.value = "";
     resizeInput();
     scrollToEnd();
+    voice.begin();
+    var local = prepared && prepared.exact(question);
+    if (local) {
+      paintPrepared(view, local, false);
+      rememberPrepared(local, lastLiveId);
+      statusLine.textContent = T.prepared;
+      voice.hear(local.answer, true);
+      scrollToEnd();
+      if (window.matchMedia("(pointer: fine)").matches) input.focus();
+      return;
+    }
     setBusy(true);
     controller = new AbortController();
     var signal = controller.signal;
-    voice.begin();
     pending = view;
     setPhase("thinking");
 
@@ -675,6 +742,12 @@
     var finished = false;
     var stopped = false;
     var frame = 0;
+    var timedOut = false;
+    var timer;
+    function watchdog(ms) {
+      clearTimeout(timer);
+      timer = setTimeout(function () { timedOut = true; controller.abort(); }, ms);
+    }
 
     function paint() {
       frame = 0;
@@ -701,6 +774,8 @@
         if (!frame) frame = requestAnimationFrame(paint);
       } else if (event === "done") {
         finished = true;
+        lastLiveId = data.turn_id || "";
+        lastPrepared = null;
       } else if (event === "error") {
         failed = true;
         if (frame) cancelAnimationFrame(frame);
@@ -708,33 +783,18 @@
       }
     }
 
-    function send(again) {
-      // An engine that is awake starts its reply at once, before the model has thought. Silence this long
-      // means the host is still starting it (it holds the request meanwhile), so say that instead.
-      var silent = setTimeout(function () { if (!signal.aborted) setEngine("waking"); }, 8000);
-      return api("/api/chat", {
-        method: "POST",
-        body: JSON.stringify({ message: question, conversation_id: conversationId, src: src, lang: lang }),
-        signal: signal,
-      }).then(
-        function (response) {
-          clearTimeout(silent);
-          setEngine("awake");
-          return response;
-        },
-        function (error) {
-          clearTimeout(silent);
-          if (signal.aborted || again) throw error;
-          // No reply at all: the engine went back to sleep after the page loaded. Wake it and ask once more.
-          return Promise.race([reconnect(), stoppedBy(signal)]).then(function () { return send(true); });
-        }
-      );
-    }
-
     try {
-      // The engine must be awake and know this visitor before the question goes out.
-      await Promise.race([session.catch(reconnect), stoppedBy(signal)]);
-      var response = await send(false);
+      if (quota.left === 0 || navigator.onLine === false) throw new Error("Live chat unavailable");
+      watchdog(12000);
+      // A user can retry after an outage. Never replay a POST automatically if its reply was lost.
+      await Promise.race([engine === "down" ? reconnect() : session, stoppedBy(signal)]);
+      if (quota.left === 0 || site.model_connected === false) throw new Error("Live chat unavailable");
+      watchdog(25000);
+      var response = await api("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: withContext(question, limit), conversation_id: conversationId, src: src, lang: lang }),
+        signal: signal,
+      });
       if (!response.ok || !response.body) {
         var detail = T.generic;
         try {
@@ -749,9 +809,10 @@
         var reader = response.body.getReader();
         var decoder = new TextDecoder();
         var buffer = "";
-        for (;;) {
+        while (!finished && !failed) {
           var chunk = await reader.read();
           if (chunk.done) break;
+          watchdog(25000);
           buffer += decoder.decode(chunk.value, { stream: true });
           var boundary;
           while ((boundary = buffer.indexOf("\n\n")) !== -1) {
@@ -770,7 +831,7 @@
         }
       }
     } catch (error) {
-      if (signal.aborted) {
+      if (signal.aborted && !timedOut) {
         stopped = true;
         if (!answer) showError(view, T.stopped);
       } else if (!failed) {
@@ -779,13 +840,18 @@
       }
     }
 
+    clearTimeout(timer);
     pending = null; // the wait is over, however it ended
     if (frame) cancelAnimationFrame(frame);
-    if (!failed && !finished && !stopped && !answer) {
+    if (!failed && !stopped && !answer.trim()) {
       failed = true;
       showError(view, T.droppedEarly);
     }
-    if (!failed && answer) {
+    if (prepared && !stopped && (failed || !finished)) {
+      voice.stop();
+      offerPrepared(view, question);
+      scrollToEnd();
+    } else if (!failed && answer) {
       paintAnswer(view, answer);
       view.body.removeAttribute("aria-busy");
       if (finished) {
@@ -834,6 +900,10 @@
     setPhase("idle");
     conversationId = "";
     keep("sessionStorage", "askwj_conversation", "");
+    localTurns = [];
+    lastPrepared = null;
+    lastLiveId = "";
+    keep("sessionStorage", "askwj_prepared", "");
     transcript.replaceChildren();
     setChatting(false);
     showQuota();
@@ -843,7 +913,8 @@
 
   // A reload or a return visit shows the conversation so far (the engine only returns this visitor's own).
   function restoreHistory() {
-    return api("/api/history?conversation_id=" + encodeURIComponent(conversationId))
+    var requested = conversationId;
+    return api("/api/history?conversation_id=" + encodeURIComponent(requested))
       .then(function (response) {
         if (!response.ok) throw new Error("status " + response.status);
         return response.json();
@@ -853,6 +924,7 @@
         quota.left = data.questions_left;
         quota.limit = data.questions_limit;
         showQuota();
+        if (requested !== conversationId) return;
         if (!data.turns || !data.turns.length) {
           if (!data.conversation_id && !busy) {
             conversationId = "";
@@ -860,20 +932,30 @@
           }
           return;
         }
-        var first = transcript.firstChild;
         var atEnd = nearBottom();
         setChatting(true);
+        // Merge history without erasing a question asked while the service was waking.
+        var cursor = transcript.firstElementChild;
+        function skipLocal(after) {
+          while (cursor && cursor.dataset.after === after) cursor = cursor.nextElementSibling;
+        }
+        skipLocal("");
         data.turns.forEach(function (turn) {
-          var view = buildTurn(turn.question, first);
+          var question = turn.question.split(/\n\n(?:Previous portfolio topic: |上一条预设问答：)/)[0];
+          var view = buildTurn(question, cursor);
           paintAnswer(view, turn.answer);
           view.body.removeAttribute("aria-busy");
+          lastLiveId = turn.turn_id;
+          skipLocal(lastLiveId);
         });
-        if (atEnd || !first) scrollToEnd();
+        if (!cursor && transcript.lastElementChild.dataset.source !== "prepared") lastPrepared = null;
+        if (atEnd) scrollToEnd();
       })
       .catch(function () {});
   }
 
   applySite();
+  restorePrepared();
   resizeInput();
   reconnect();
 })();

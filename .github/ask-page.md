@@ -7,7 +7,11 @@ at night, a question box, and answers about WenJun that arrive as they are writt
 
 - **The page is static.** Everything in `ask/` is plain HTML, CSS and JavaScript served by GitHub Pages. No
   key, token or secret is in this repo.
-- **The answers come from the engine**, the `ask_wj` service (`https://ask-wj-rs7s.vercel.app`, named in
+- **Prepared answers run locally.** The six starter questions in English and Chinese use public text in
+  `prepared.js`. They work without the API, even at zero quota. Only the public starter choices are kept in
+  session storage. The next live follow-up includes the preceding topic for context. If the API fails, the
+  page offers a labelled related answer or six choices. It never resends a chat request automatically.
+- **Other questions go to the engine**, the `ask_wj` service (`https://ask-wj-rs7s.vercel.app`, named in
   `<meta name="ask-api">`, in the policy and in the early connection: all three in `index.html`). The page
   calls it from the visitor's browser. The engine answers this site's origin
   and no other, on its visitor routes only, and never offers its dashboard API to any site.
@@ -24,8 +28,7 @@ at night, a question box, and answers about WenJun that arrive as they are writt
   database both have to start. The page is complete meanwhile (`site.js` is its own copy of the page copy),
   says "Capy is waking up" while it waits, and sends a question that was asked meanwhile once the engine is up.
   Before that the engine ran on Render's free plan, which stopped it when idle and took about a minute to
-  start it; `keep_awake` in `ask_wj/site.json` and the alarm in `.github/workflows/keep-warm.yml` belong to
-  that host. Render suspended it on 25 Dec 2026, when the month's free hours had run out.
+  start it. The Ask page does not need scheduled wake-up requests on Vercel.
 
 ## The river
 
@@ -52,6 +55,7 @@ sentence at a time, as they arrive.
 | `index.html` | The page, its policy and the engine's address |
 | `ask.css` | Layout: the river beside the chat from 980px, a band above it below that |
 | `ask.js` | The chat: languages, the visitor id, waking the engine, streaming, reading aloud |
+| `prepared.js` | Public bilingual answers and topic matches for an outage |
 | `scene.js` | The river, Capy and the fireflies |
 | `md.js` | Renders answers safely (a copy of `app/static/md.js` in `ask_wj`) |
 | `site.js` | The page's copy of the engine's page copy (written by `ask_wj/scripts/export_site.py`) |
@@ -62,13 +66,14 @@ sentence at a time, as they arrive.
 1. Edit the files.
 2. `node .github/scripts/ask-stamp.cjs` gives each file its `?v=` in `index.html`, so a visitor never runs
    a new page with an old script.
-3. Push. `Ask page check` (`.github/workflows/ask-check.yml`) checks the files, then waits for Pages and opens
-   the published page in a browser. Run it by hand with "ask" ticked to also ask one starter question, here
+3. Run `node .github/scripts/ask-smoke.cjs --files` and, with Playwright and Chromium installed,
+   `node .github/scripts/ask-offline.cjs`. The latter intercepts all network requests.
+4. Push. `Ask page check` (`.github/workflows/ask-check.yml`) checks the files, then waits for Pages and opens
+   the published page in a browser and tries all 12 starter buttons with chat requests blocked. Run it by hand with "ask" ticked to also ask one starter question, here
    and on the engine's own page (which must not ask visitors to judge an answer either).
 
 Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is
 changed in `ask_wj/site.json`; then run `python scripts/export_site.py ../portfolio/ask/site.js` there and
-commit the result here. Starter questions get their kept answer, without a call to the model, only when this
-copy matches the engine's word for word. An email address never goes into this repo: the engine sends the links.
+commit the result here. When changing a question, update its pair in `prepared.js` too. The file checks enforce this. An email address never goes into this repo: the engine sends the links.
 
 Another site that should show the chat has to be added to `origins` in `ask_wj/site.json` first.

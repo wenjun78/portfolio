@@ -1,6 +1,6 @@
 # Checks the Ask page (ask/) after every change to it: the files, what the engine allows, and the published page in
 # a real browser, which is the only place a page that calls another site under a strict policy can be proved to
-# work. A pull request gets the file checks only: its page is not published yet. On a push no question is asked,
+# work. A pull request runs offline in Chromium. On a push the published page replays its local starters,
 # so no model is called. Run it by hand with "ask" ticked to also ask the first starter question (usually a
 # kept answer, so usually free), on this page and on the engine's own page, and keep a screenshot of the result.
 name: Ask page check
@@ -43,10 +43,11 @@ jobs:
       - name: Files in ask/
         run: node .github/scripts/ask-smoke.cjs --files
       - name: Install Chromium and Playwright
-        if: github.event_name != 'pull_request'
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+      - name: Test local answers and simulate live chat and outages
+        run: node .github/scripts/ask-offline.cjs
       - name: Published page and engine
         if: github.event_name != 'pull_request'
         run: node .github/scripts/ask-smoke.cjs ${{ inputs.ask && '--ask' || '' }} ${{ inputs.shot_in_log && '--shot-in-log' || '' }}
