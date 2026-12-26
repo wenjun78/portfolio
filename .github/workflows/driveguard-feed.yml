@@ -1,42 +1,39 @@
 name: Publish DriveGuard data
 on:
+  schedule:
+    # Check for a verified snapshot after the 02:40 UTC scoring job and catch delayed runs.
+    - cron: '23 3,6,11,18 * * *'
+  workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/driveguard-feed.yml']
-  workflow_dispatch:
-permissions: {}
+    paths:
+      - '.github/workflows/driveguard-feed.yml'
+      - '.github/scripts/driveguard-feed.py'
+permissions:
+  contents: write
+  packages: read
 concurrency:
   group: driveguard-public-feed
   cancel-in-progress: false
 jobs:
-  seed:
+  publish:
     if: github.repository == 'wenjun78/portfolio' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
-    permissions:
-      contents: read
-      packages: write
-    env:
-      IMAGE: ghcr.io/wenjun78/driveguard-dashboard-data:latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Seed the data-only relay from the verified public export
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:driveguard-console/initial)" = aed8331aac0725a8f084912f4e5eb1a51a26b6ac
-          mkdir "$RUNNER_TEMP/dashboard"
-          cp -R driveguard-console/initial/{alerts,drives,manifest.json,model.json,monitoring.json,overview.json,pipeline.json,browser-model.json} "$RUNNER_TEMP/dashboard/"
-          printf 'FROM scratch\nLABEL org.opencontainers.image.source=https://github.com/wenjun78/portfolio\nCOPY . /data/\n' | docker build --provenance=false -t dashboard:clean -f - "$RUNNER_TEMP/dashboard"
-      - name: Register the initial JSON snapshot
+      - name: Pull the published data layer without executing it
         env:
+          IMAGE: ghcr.io/wenjun78/driveguard-dashboard-data:latest
           REGISTRY_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
           docker pull "$IMAGE"
-          test "$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")" = 'ghcr.io/wenjun78/driveguard-dashboard-data@sha256:7dfffdf053d2498b3d0bda82f121b154e6ddd63377eac3e0bb4b9b7ffdb83f97'
-          docker tag dashboard:clean "$IMAGE"
-          docker push "$IMAGE"
+          container=$(docker create --network none "$IMAGE" /never-run)
+          mkdir "$RUNNER_TEMP/dashboard"
+          docker cp "$container:/data/." "$RUNNER_TEMP/dashboard/"
+          docker rm "$container"
+      - name: Check the complete inventory and publish only newer verified data
+        run: python3 .github/scripts/driveguard-feed.py "$RUNNER_TEMP/dashboard"
