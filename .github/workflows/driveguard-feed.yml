@@ -35,7 +35,7 @@ jobs:
           data.pop("source_commit", None)
           p.write_text(json.dumps(data, separators=(",", ":")))
           PY
-          printf 'FROM scratch\nCOPY . /data/\n' | docker build -t "$IMAGE" -f - "$RUNNER_TEMP/dashboard"
+          printf 'FROM scratch\nLABEL org.opencontainers.image.source=https://github.com/wenjun78/portfolio\nCOPY . /data/\n' | docker build --provenance=false -t "$IMAGE" -f - "$RUNNER_TEMP/dashboard"
       - name: Register the initial JSON snapshot
         env:
           REGISTRY_TOKEN: ${{ github.token }}
