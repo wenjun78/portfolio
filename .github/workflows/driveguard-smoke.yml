@@ -22,4 +22,6 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Exercise published console in Chromium
+        env:
+          DRIVEGUARD_VERCEL_URL: ${{ vars.DRIVEGUARD_VERCEL_URL }}
         run: node driveguard-console/smoke.cjs
