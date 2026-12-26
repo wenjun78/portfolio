@@ -1,0 +1,31 @@
+name: BI Copilot Pages check
+on:
+  pull_request:
+    paths:
+      - 'bicopilot/**'
+      - '.github/scripts/bicopilot-offline.cjs'
+      - '.github/workflows/bicopilot-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'bicopilot/**'
+      - '.github/scripts/bicopilot-offline.cjs'
+      - '.github/workflows/bicopilot-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Check live and prepared chat with simulated API responses
+        run: node .github/scripts/bicopilot-offline.cjs

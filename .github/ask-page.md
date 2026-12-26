@@ -7,14 +7,16 @@ at night, a question box, and answers about WenJun that arrive as they are writt
 
 - **The page is static.** Everything in `ask/` is plain HTML, CSS and JavaScript served by GitHub Pages. No
   key, token or secret is in this repo.
-- **Prepared answers run locally.** The six starter questions in English and Chinese use public text in
-  `prepared.js`. They work without the API, even at zero quota. Only the public starter choices are kept in
-  session storage. The next live follow-up includes the preceding topic for context. If the API fails, the
-  page offers a labelled related answer or six choices. It never resends a chat request automatically.
-- **Other questions go to the engine**, the `ask_wj` service (`https://ask-wj-rs7s.vercel.app`, named in
-  `<meta name="ask-api">`, in the policy and in the early connection: all three in `index.html`). The page
-  calls it from the visitor's browser. The engine answers this site's origin
-  and no other, on its visitor routes only, and never offers its dashboard API to any site.
+- **Live chat comes first.** Even the six starter questions in each language go to the API. The page
+  never previews saved text while a live answer is pending. The visitor sees no running count.
+- **Prepared answers** in `prepared.js` cover matching questions after the daily visitor or site limit.
+  A notice explains who pays for live responses. If no prepared answer matches, the page offers the actual
+  supported questions. Temporary failures are labelled separately. The next live follow-up can include
+  the previous saved topic for context.
+- **The Vercel project is `ask-wj`.** The GitHub repository remains `wenjun78/ask_wj`. Its production
+  API domain is `https://ask-wj-rs7s.vercel.app`. Keep the API meta tag, content security policy and
+  preconnect link in `index.html` aligned with that domain. The engine allows only the portfolio origin
+  on visitor routes and keeps dashboard access separate.
 - **No cookie crosses sites.** The page keeps its own visitor id in the browser (`localStorage`): it sends
   `X-Visitor: new` on its first call, stores the id the engine replies with, and sends that from then on. The
   id is what the daily allowance and the conversation history hang on.
@@ -23,14 +25,8 @@ at night, a question box, and answers about WenJun that arrive as they are writt
   about WenJun is right, so that is his to say, in the engine's dashboard. Do not add a public vote here.
 - **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
   script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
-- **The engine starts when it is asked.** Since 26 Dec 2026 it runs on Vercel, which starts it for a request
-  and stops it when none come; the first reply after a quiet spell takes longer, because the engine and its
-  database both have to start. The page is complete meanwhile (`site.js` is its own copy of the page copy),
-  and the visitor can use a prepared answer immediately. For a custom question, a related preview appears
-  after 2.5 seconds when available. The first live text replaces it. The connection can take up to 45 seconds
-  before the page offers offline help. Stop cancels the pending question.
-  Before that the engine ran on Render's free plan, which stopped it when idle and took about a minute to
-  start it. The Ask page does not need scheduled wake-up requests on Vercel.
+- **Cold starts** can delay a live answer. The page uses local copy from `site.js` while the engine
+  connects. Stop cancels the pending question. No scheduled wake-up calls are required.
 
 ## The river
 
@@ -71,7 +67,7 @@ sentence at a time, as they arrive.
 3. Run `node .github/scripts/ask-smoke.cjs --files` and, with Playwright and Chromium installed,
    `node .github/scripts/ask-offline.cjs`. The latter intercepts all network requests.
 4. Push. `Ask page check` (`.github/workflows/ask-check.yml`) checks the files, then waits for Pages and opens
-   the published page in a browser and tries all 12 starter buttons with chat requests blocked. Run it by hand with "ask" ticked to also ask one starter question, here
+   the published page in a browser and tests all 12 starter buttons with simulated API responses. Run it by hand with "ask" ticked to also ask one starter question, here
    and on the engine's own page (which must not ask visitors to judge an answer either).
 
 Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is

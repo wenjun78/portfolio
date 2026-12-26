@@ -16,6 +16,7 @@ const conversation = "a".repeat(32);
 const turnID = "c".repeat(32);
 let saved = [];
 let releaseStartup;
+let allowance;
 
 async function serve(route) {
   const req = route.request();
@@ -29,21 +30,22 @@ async function serve(route) {
   switch (url.pathname) {
     case "/api/site":
       if (mode === "cold") await new Promise(resolve => { releaseStartup = resolve; });
-      if (mode === "hanging") return; // intentionally leave the request pending
       if (mode === "offline") return route.abort();
       return reply({ model_connected: true });
     case "/api/visit":
       return reply({ visitor: "b".repeat(32) });
     case "/api/history":
-      return reply({ turns: url.searchParams.get("conversation_id") === conversation ? saved : [], questions_limit: 12, questions_left: mode === "exhausted" ? 0 : 12 });
+      return reply({ turns: url.searchParams.get("conversation_id") === conversation ? saved : [], questions_limit: 20, questions_left: mode === "exhausted" ? 0 : 20, retry_after: 3600 });
     case "/api/chat": {
       posts.push(req.postDataJSON());
       if (mode === "waiting") return;
       if (mode === "lost") return route.abort();
-      if (mode === "429") return reply({ code: "visitor_limit", questions_left: 0 }, 429);
+      if (mode === "429") return reply({ code: "visitor_limit", questions_left: 0, retry_after: 3600 }, 429);
+      if (mode === "site") return reply({ code: "site_limit", retry_after: 3600 }, 429);
+      if (mode === "rate") return reply({ code: "rate" }, 429);
       if (mode === "503") return reply({ detail: "Service unavailable" }, 503);
       const events = mode === "model-error" ? [["error", { code: "model" }]] : [
-        ["meta", { conversation_id: conversation, questions_left: 11 }],
+        ["meta", { conversation_id: conversation, questions_left: mode === "daily" ? --allowance : 19, retry_after: 3600 }],
         ["delta", { text: "A live " }], ["delta", { text: "response." }], ["done", { turn_id: turnID }],
       ];
       if (mode === "partial") events.pop();
@@ -56,26 +58,44 @@ async function serve(route) {
   }
 }
 
+async function hiddenCount(page) {
+  assert.equal(await page.locator("#quota, #quota-count").count(), 0);
+  assert.doesNotMatch(await page.locator("body").innerText(), /(?:[0-9]+ of |[0-9]+ *\/ *)(?:12|20)\b|(?:12|20) live questions|(?:12|20) [次个]实时/);
+}
+
 async function checkStarters(page, state, language) {
+  const before = posts.length;
   mode = state;
   await page.goto(chat + "?lang=" + language, { waitUntil: "domcontentloaded" });
-  if (state === "exhausted") await page.locator("#quota").waitFor();
+  if (state === "exhausted") {
+    await page.locator("#notice").waitFor();
+    assert.match(await page.locator("#notice").innerText(), language === "en" ? /used today’s live questions.*covers the API costs.*prepared answers/ : /次数已用完.*API.*预设回答/);
+  }
+  await hiddenCount(page);
   const buttons = page.locator("#starters .starter");
   const markers = [/SQL/, /Langflow/, /AWS/, /SHAP/, /DriveGuard/, /LinkedIn/];
   assert.equal(await buttons.count(), markers.length);
   for (const [index, marker] of markers.entries()) {
     await buttons.nth(index).click();
-    const body = page.locator('.turn[data-source="prepared"] .a-body:not([aria-busy])');
+    const body = page.locator('.turn .a-body:not([aria-busy])');
     await body.waitFor({ timeout: 1500 });
     const text = await body.innerText();
-    assert.match(text, marker);
-    assert.equal(/[\u4e00-\u9fff]/.test(text), language === "zh");
+    if (state === "live") {
+      assert.equal(text, "A live response.");
+      assert.equal(posts.at(-1).message, await buttons.nth(index).innerText());
+      assert.equal(posts.at(-1).lang, language);
+    } else {
+      assert.equal(await page.locator(".turn").getAttribute("data-source"), "prepared");
+      assert.match(text, marker);
+      assert.equal(/[\u4e00-\u9fff]/.test(text), language === "zh");
+    }
+    await hiddenCount(page);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
     await page.locator("#restart").click();
     assert.equal(await page.locator(".turn").count(), 0);
   }
-  assert.equal(posts.length, 0, "starter answers must never request a model");
-  console.log(language, state, "six instant answers, no model requests");
+  assert.equal(posts.length - before, state === "live" ? 6 : 0);
+  console.log(language, state, "six starters verified with the expected number of API requests");
 }
 
 async function checkChat(page) {
@@ -86,9 +106,10 @@ async function checkChat(page) {
     await turn.locator(".a-body:not([aria-busy])").waitFor();
     return turn;
   }
+  posts.length = 0;
   mode = "503";
   await page.goto(chat + "?lang=en");
-  await page.locator("#quota").waitFor();
+  await hiddenCount(page);
   const certs = await send("Which professional certificates does he have?");
   assert.equal(await certs.getAttribute("data-source"), "related");
   assert.match(await certs.innerText(), /AWS/);
@@ -104,9 +125,12 @@ async function checkChat(page) {
 
   mode = "live";
   await page.locator("#starters .starter").nth(1).click();
+  await page.locator(".turn .a-body:not([aria-busy])").waitFor();
+  assert.match(posts.at(-1).message, /RAG/);
   const follow = await send("How did he build it?");
   assert.equal(await follow.locator(".a-body").innerText(), "A live response.");
-  assert.match(posts.at(-1).message, /RAG|Langflow/i);
+  assert.equal(posts.at(-1).message, "How did he build it?");
+  assert.equal(posts.at(-1).conversation_id, conversation);
   await send("What did he learn?");
   assert.equal(posts.at(-1).conversation_id, conversation);
   await page.locator("#restart").click();
@@ -114,19 +138,24 @@ async function checkChat(page) {
   await send(fresh);
   assert.equal(posts.at(-1).message, fresh);
   assert.equal(posts.at(-1).conversation_id, "");
-  assert.equal(posts.length, 6);
+  assert.equal(posts.length, 7);
   console.log("503, model error, unrelated question, streaming, context and reset passed");
 
   // Reload a mixed local/live conversation with a second prepared turn after the server's answer.
   await page.locator("#restart").click();
+  mode = "503";
   await page.locator("#starters .starter").nth(4).click();
+  await page.locator(".turn .a-body:not([aria-busy])").waitFor();
+  mode = "live";
   await send("Which one uses SQL?");
   assert.match(posts.at(-1).message, /BI Copilot/);
   saved = [{ turn_id: turnID, question: posts.at(-1).message, answer: "A live response.", complete: true }];
+  mode = "503";
   await send("Which certifications does WenJun hold?");
-  assert.equal(posts.length, 7);
+  assert.equal(posts.length, 10);
+  mode = "live";
   await page.reload();
-  await page.locator("#quota").waitFor();
+  await page.locator(".q-text").nth(2).waitFor();
   assert.deepEqual(await page.locator(".q-text").allTextContents(), [
     "What projects are in WenJun's portfolio?", "Which one uses SQL?", "Which certifications does WenJun hold?",
   ]);
@@ -149,17 +178,35 @@ async function checkChat(page) {
   const before = posts.length;
   assert.match(await (await send("How can I reach him?")).innerText(), /LinkedIn/);
   assert.equal(posts.length, before + 1, "a lost response must not trigger a second billable request");
+  mode = "rate";
+  const temporary = await send("How can I contact WenJun?");
+  assert.match(await temporary.innerText(), /wait a minute/);
+  assert.match(await temporary.innerText(), /LinkedIn/);
+  assert.equal(await page.locator("#notice").isVisible(), false);
+  mode = "live";
+  assert.match(await (await send("How can I contact WenJun?")).innerText(), /A live response/);
   mode = "429";
-  assert.match(await (await send("What are his credentials?")).innerText(), /AWS/);
+  const unsupported = await send("When will his certifications expire?");
+  assert.match(await unsupported.innerText(), /don’t have a prepared answer/);
+  assert.equal(await unsupported.locator(".starter").count(), 6);
+  assert.match(await page.locator("#notice").innerText(), /WenJun covers the API costs/);
+  assert.match(await (await send("Which certifications does WenJun hold?")).innerText(), /AWS/);
   const used = posts.length;
   await page.locator("#lang-toggle").click();
-  assert.match(await (await send("他的论文结论是什么？")).innerText(), /SHAP/);
+  assert.match(await page.locator("#notice").innerText(), /次数已用完/);
+  assert.match(await (await send("介绍一下 WenJun 的论文")).innerText(), /SHAP/);
   const privateQuestion = await send("他的薪资和工作经历是什么？");
   assert.equal(await privateQuestion.locator(".starter").count(), 6);
+  assert.match(await privateQuestion.innerText(), /还没有为这个问题准备答案/);
   await privateQuestion.locator(".starter").last().click();
   assert.match(await page.locator(".turn").last().innerText(), /LinkedIn/);
   assert.equal(posts.length, used, "exhausted quota must prevent additional chat requests");
-  console.log("Mixed history, topic change, Stop, partial streams, dropped requests, quota and privacy passed");
+  await hiddenCount(page);
+  await page.locator("#restart").click();
+  await page.locator("#lang-toggle").click();
+  await send("How can I contact WenJun?");
+  assert.equal(posts.length, used, "New conversation must keep the daily limit");
+  console.log("Mixed history, topic change, Stop, partial streams, dropped requests, rate limits, daily quota and privacy passed");
 }
 
 async function checkColdStart(browser) {
@@ -173,19 +220,46 @@ async function checkColdStart(browser) {
   await page.goto(chat + "?lang=en", { waitUntil: "domcontentloaded" });
   await start;
   await page.locator("#starters .starter").first().click();
-  assert.match(await page.locator(".turn .a-body").innerText(), /SQL/);
-  await page.locator("#question").fill("What did he publish in that research paper?");
-  await page.locator("#ask").click();
   await page.clock.fastForward(32000);
-  assert.match(await page.locator(".prepared-preview").innerText(), /SHAP/);
+  assert.equal(await page.locator(".prepared-preview, [data-source]").count(), 0);
+  assert.doesNotMatch(await page.locator(".a-body").innerText(), /SQL/);
   assert.equal(posts.length, before);
   releaseStartup();
   await page.locator(".turn").last().locator(".a-body:not([aria-busy])").waitFor({ timeout: 5000 });
   assert.equal(await page.locator(".turn").last().locator(".a-body").innerText(), "A live response.");
   assert.equal(await page.locator(".prepared-preview").count(), 0);
   assert.equal(posts.length, before + 1, "exactly one live request after startup");
+  console.log("32-second simulated startup followed by exactly one live request and no prepared preview");
+  async function firstStarter() {
+    await page.locator("#starters .starter").first().click();
+    const body = page.locator(".turn .a-body:not([aria-busy])");
+    await body.waitFor();
+    const text = await body.innerText();
+    await page.locator("#restart").click();
+    return text;
+  }
+  await page.locator("#restart").click();
+  mode = "daily";
+  allowance = 20;
+  for (let i = 1; i <= 20; i++) {
+    assert.equal(await firstStarter(), "A live response.", "live question " + i);
+    assert.equal(await page.locator("#notice").isVisible(), i === 20);
+    await hiddenCount(page);
+  }
+  assert.match(await page.locator("#notice").innerText(), /used today’s/);
+  assert.match(await firstStarter(), /SQL/);
+  assert.equal(posts.length, before + 21, "the first 20 requests are live and the next is prepared");
+  await page.clock.fastForward(3601000);
+  mode = "live";
+  assert.equal(await firstStarter(), "A live response.", "resume API when a question becomes available");
+  mode = "site";
+  assert.match(await firstStarter(), /SQL/);
+  assert.match(await page.locator("#notice").innerText(), /budget for live answers/);
+  assert.match(await firstStarter(), /SQL/);
+  assert.equal(posts.length, before + 23);
+  await hiddenCount(page);
   await page.close();
-  console.log("32-second simulated startup, local answer, related preview and one live response passed");
+  console.log("20 live answers, automatic fallback, allowance reset, site budget and hidden counters passed");
 }
 
 (async () => {
@@ -199,8 +273,9 @@ async function checkColdStart(browser) {
     assert.equal(targets.filter(href => href === chat).length, 2, "both portfolio links must open Ask on Pages");
     assert(!targets.some(href => href.startsWith("https://ask-wj.onrender.com/")));
     page.on("pageerror", error => errors.push(error.message));
-    await checkStarters(page, "hanging", "en");
+    await checkStarters(page, "live", "en");
     await page.setViewportSize({ width: 375, height: 812 });
+    await checkStarters(page, "live", "zh");
     await checkStarters(page, "offline", "zh");
     await checkStarters(page, "exhausted", "en");
     await checkStarters(page, "exhausted", "zh");

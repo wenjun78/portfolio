@@ -81,7 +81,7 @@ async function checkEngine(engine, site) {
   assert.equal(response.headers.get("access-control-allow-credentials"), null, "no cookies across sites");
   const live = await response.json();
   assert(!("origins" in live), "the engine must not publish its access list");
-  assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's (they would not be replayed)");
+  assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's");
   assert.deepEqual(site.translations?.zh?.suggestions, live.translations?.zh?.suggestions, "ask/site.js: Chinese starter questions differ from the engine's");
   say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s and allows " + ORIGIN + "; starter questions match");
   // Without a model the engine still answers, by quoting its notes: a page that looks alive and is not.
@@ -175,7 +175,7 @@ async function checkEnginePage(browser, engine) {
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(engine + "/?lang=en&try=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 180000 });
-    await poll(page, "!!document.querySelector('.starter') && !document.getElementById('quota').hidden", 120000, "the engine's own page");
+    await poll(page, "!!document.querySelector('.starter')", 120000, "the engine's own page");
     const began = Date.now();
     await page.locator(".starter").first().click();
     await poll(page, ANSWERED, 180000, "an answer on the engine's own page");
@@ -183,6 +183,8 @@ async function checkEnginePage(browser, engine) {
     const answer = await page.locator(".turn .a-body").first().innerText();
     assert(!(await page.locator(".turn .a-body.is-error").count()), "the engine's own page showed an error: " + answer);
     assert(answer.length > 40, "the answer on the engine's own page is too short: " + answer);
+    assert.doesNotMatch(await page.locator("body").innerText(), /\d+ of \d+ (?:live )?questions left|\d+\s*\/\s*(?:12|20)\b/);
+    assert.equal(await page.locator(".turn[data-source], .turn .prepared-label").count(), 0, "expected a live answer");
     assert(!/answer right|回答正确/.test(await page.locator("body").innerText()), "the engine's own page must not ask visitors whether an answer was right");
     assert.equal(await page.locator(".turn button:not(.q-toggle)").count(), 0, "an answer on the engine's own page must not come with buttons to judge it");
     assert.equal(errors.length, 0, errors.join("\n"));
@@ -232,33 +234,42 @@ async function checkPage(engine) {
     assert.equal(await page.locator("#headline").textContent(), "Ask Capy about WenJun.");
     assert.equal(await page.locator(".starter").count(), 6);
 
-    await until("!document.getElementById('quota').hidden", 200000, "the engine to answer the page");
+    await until("!!localStorage.getItem('askwj_visitor')", 200000, "the engine to answer the page");
     assert.match((await page.evaluate("localStorage.getItem('askwj_visitor')")) || "", /^[0-9a-f]{32}$/, "the page did not get a visitor id");
     assert.equal((await context.cookies()).length, 0, "no cookie may be set");
     assert((await page.evaluate("window.AskScene.state().fireflies")) > 10, "the river did not draw");
-    say("page: loaded from " + ORIGIN + ", connected to the engine, " + (await page.locator("#quota-count").textContent()));
+    assert.equal(await page.locator("#quota, #quota-count").count(), 0);
+    say("page: loaded from " + ORIGIN + " and connected to the engine without displaying a counter");
 
-    // Exercise the actual Pages assets without any possibility of charging the model.
-    const attempts = [];
-    await page.route("**/api/chat", route => {
-      attempts.push(route.request().url());
-      return route.abort();
-    });
-    const quota = await page.locator("#quota-count").textContent();
-    for (const language of ["en", "zh"]) {
-      for (let index = 0; index < 6; index++) {
-        await page.locator("#starters .starter").nth(index).click();
-        const answer = page.locator('.turn[data-source="prepared"] .a-body:not([aria-busy])');
-        await answer.waitFor({ timeout: 3000 });
-        assert((await answer.innerText()).length > 20);
-        assert.equal(await page.locator(".turn .is-error").count(), 0);
-        await page.locator("#restart").click();
+    // Test every published starter without ever sending a paid request. Keep the
+    // manual live check separate so it can never mistake a simulated reply for a real one.
+    if (!ASK) {
+      const attempts = [];
+      await page.route("**/api/chat", route => {
+        attempts.push(route.request().postDataJSON());
+        return route.fulfill({
+          contentType: "text/event-stream",
+          headers: { "Access-Control-Allow-Origin": ORIGIN },
+          body: 'event: delta\ndata: {"text":"Simulated reply"}\n\nevent: done\ndata: {}\n\n',
+        });
+      });
+      for (const language of ["en", "zh"]) {
+        for (let index = 0; index < 6; index++) {
+          const starter = page.locator("#starters .starter").nth(index);
+          const question = await starter.innerText();
+          await starter.click();
+          const answer = page.locator(".turn .a-body:not([aria-busy])");
+          await answer.waitFor({ timeout: 5000 });
+          assert.equal(await answer.innerText(), "Simulated reply");
+          assert.equal(attempts.at(-1).message, question);
+          assert.equal(attempts.at(-1).lang, language);
+          await page.locator("#restart").click();
+        }
+        await page.locator("#lang-toggle").click();
       }
-      await page.locator("#lang-toggle").click();
+      assert.equal(attempts.length, 12);
+      say("page: 12 English and Chinese starters sent to the simulated model, no paid calls");
     }
-    assert.equal(await page.locator("#quota-count").textContent(), quota);
-    assert.deepEqual(attempts, [], "prepared questions must not reach the chat endpoint");
-    say("page: 12 English and Chinese starter answers, zero chat requests, unchanged quota");
 
     if (ASK) {
       const began = Date.now();
@@ -268,6 +279,7 @@ async function checkPage(engine) {
       const answer = await page.locator(".turn .a-body").first().innerText();
       assert(!(await page.locator(".turn .a-body.is-error").count()), "the page showed an error: " + answer);
       assert(answer.length > 40, "the answer is too short: " + answer);
+      assert.equal(await page.locator(".turn[data-source], .turn .prepared-label").count(), 0, "expected a live answer");
       assert(!/\[\d{1,2}\]/.test(answer), "citation markers must not show");
       assert(!/answer right|回答正确/.test(await page.locator("#transcript").innerText()), "visitors must not be asked whether an answer was right");
       assert.equal(await page.locator(".turn button:not(.q-toggle)").count(), 0, "an answer must not come with buttons to judge it");
