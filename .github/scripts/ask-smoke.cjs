@@ -79,6 +79,8 @@ async function checkEngine(engine, site) {
   assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's (they would not be replayed)");
   assert.deepEqual(site.translations?.zh?.suggestions, live.translations?.zh?.suggestions, "ask/site.js: Chinese starter questions differ from the engine's");
   say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s and allows " + ORIGIN + "; starter questions match");
+  // Without a model the engine still answers, by quoting its notes: a page that looks alive and is not.
+  assert.equal(live.model_connected, true, "the engine has no language model connected (its LLM_API_KEY is missing)");
 
   // Whether an answer about the owner was right is not the public's to decide: the engine must not ask visitors
   // to judge answers, and must refuse a mark that is sent to it anyway.
@@ -104,10 +106,15 @@ async function checkEngine(engine, site) {
   assert.equal(refused.headers.get("access-control-allow-origin"), null, "another site must not be allowed");
   const peek = await reach(engine + "/api/site", { headers: { Origin: stranger } }, 30000);
   assert.equal(peek.headers.get("access-control-allow-origin"), null, "another site must not be allowed");
-  const dashboard = await reach(engine + "/api/admin/health", { headers: { Origin: ORIGIN } }, 30000);
+  // Where no admin token is set the dashboard API answers 503 to everyone: closed, and something its owner has
+  // to know, but not a fault of this page. reach() would take that 503 for an engine that is still starting,
+  // so this request is made directly; the engine has answered several times by now.
+  const dashboard = await fetch(engine + "/api/admin/health", { headers: { "User-Agent": AGENT, Origin: ORIGIN }, signal: AbortSignal.timeout(30000) });
   assert.equal(dashboard.headers.get("access-control-allow-origin"), null, "the dashboard API must never answer across sites");
-  assert(dashboard.status === 401 || dashboard.status === 403 || dashboard.status === 404, "the dashboard API must stay closed");
-  say("engine: other sites are refused, and the dashboard API is not offered to any site");
+  const refusal = dashboard.status === 503 ? ((await dashboard.json().catch(() => ({}))).detail || "") : "";
+  const off = /^The admin area is off/.test(refusal);
+  assert(off || dashboard.status === 401 || dashboard.status === 403 || dashboard.status === 404, "the dashboard API must stay closed: it answered " + dashboard.status);
+  say("engine: other sites are refused, and the dashboard API is not offered to any site" + (off ? " (the dashboard is switched off there: no admin token is set)" : ""));
 }
 
 // Where a visitor's wait goes: how long the engine takes to open its reply, to send the first words, and to finish.
