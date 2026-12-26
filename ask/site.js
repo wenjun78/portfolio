@@ -2,7 +2,7 @@
    engine has answered; the engine's copy replaces it as soon as it arrives. It leaves out what only the
    engine should hold: the access list, and any email address (this repo is public; the engine sends the
    full list of links). Written by ask_wj/scripts/export_site.py: change site.json there and run it again.
-   A starter question is replayed instantly only when its text here matches the engine's. */
+   The page keeps matching starter answers for outages and exhausted daily limits. */
 window.ASK_SITE = {
   "name": "Lau Wen Jun",
   "short_name": "WenJun",

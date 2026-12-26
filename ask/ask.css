@@ -222,7 +222,6 @@ a { color: inherit; }
 .notice { margin: 12px 4px 0; color: var(--firefly); font-size: 14.5px; font-weight: 500; line-height: 1.45; }
 .notice button { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--paper); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 .fineprint { margin: 12px 4px 0; color: var(--mist); font-size: 13px; line-height: 1.5; }
-#quota { color: var(--soft); font-weight: 600; }
 .reach a { margin-left: 10px; color: var(--soft); font-weight: 600; text-underline-offset: 0.2em; white-space: nowrap; }
 .reach a:hover, .notice button:hover { color: var(--firefly); }
 
@@ -339,7 +338,7 @@ a { color: inherit; }
 .a-body code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
 .a-body pre { margin: 0 0 0.8em; padding: 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
 .a-body.is-error { color: var(--danger); text-align: left; }
-.prepared-preview { color: var(--soft); text-align: left; }
+.fallback-reason { color: var(--firefly); text-align: left; font-size: 14.5px; }
 .a-body.is-waiting { color: var(--mist); text-align: left; }
 
 /* While Capy thinks, a firefly keeps time with the ones in the tree. */
@@ -422,8 +421,7 @@ a { color: inherit; }
   #restart { padding: 0 12px; font-size: 14px; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }
-  /* Once a conversation is under way the small print gives way to the answers: the allowance stays, the
-     reason for it and the logging notice were read on the way in. */
+  /* Show the disclosure before a conversation to keep the mobile chat compact. */
   .is-chatting .landing-or-wide { display: none; }
   .a-body ul, .a-body ol { padding-left: 1.1em; }
   .q { font-size: 18.5px; }

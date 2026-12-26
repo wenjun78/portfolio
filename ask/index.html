@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Ask Capy: the chat front end of the portfolio. This page is static; prepared answers ship with this page. Other answers come from the engine named
-     in "ask-api" below (the ask_wj service), which allows this site's origin and nobody else's. No key or
+<!-- Ask Capy: the chat front end of the portfolio. Each question goes first to the live engine named
+     in "ask-api" below (the ask_wj service), which allows this site's origin and nobody else's. Prepared answers cover outages and daily limits. No key or
      secret is in this folder. The policy lets the page load its own files and talk to that one address only. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://ask-wj-rs7s.vercel.app; base-uri 'none'; form-action 'none'">
 <meta name="ask-api" content="https://ask-wj-rs7s.vercel.app">
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://ask-wj-rs7s.vercel.app" crossorigin>
 <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ask.css?v=c44960c8cd">
+<link rel="stylesheet" href="ask.css?v=7569b7f32a">
 </head>
 <body class="is-landing">
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -90,7 +90,6 @@
     <p class="notice" id="notice" role="status" hidden></p>
     <p class="notice" id="voice-note" hidden></p>
     <p class="fineprint">
-      <span id="quota" hidden><span id="quota-count"></span> <span class="landing-or-wide" id="quota-why"></span></span>
       <span class="landing-or-wide" id="disclosure">Questions are logged so the answers can be improved. Please don't share sensitive details.</span>
       <span class="reach" id="owner-links"></span>
     </p>
@@ -112,10 +111,10 @@
 <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
 <noscript><p class="noscript">This page needs JavaScript to ask questions. The <a href="../">portfolio</a> works without it.</p></noscript>
 
-<script src="site.js?v=111f4d3531"></script>
+<script src="site.js?v=1d2688830d"></script>
 <script src="md.js?v=d3d401687e"></script>
 <script src="scene.js?v=8c129d806a"></script>
 <script src="prepared.js?v=4600e9dd02"></script>
-<script src="ask.js?v=e6d63b76c5"></script>
+<script src="ask.js?v=d7fe99bc1d"></script>
 </body>
 </html>
