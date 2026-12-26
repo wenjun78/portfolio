@@ -1,0 +1,50 @@
+name: Publish DriveGuard data
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/driveguard-feed.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: driveguard-public-feed
+  cancel-in-progress: false
+jobs:
+  seed:
+    if: github.repository == 'wenjun78/portfolio' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/wenjun78/driveguard-dashboard-data:latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Seed the data-only relay from the verified public export
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:driveguard-console/initial)" = bebdc65db3c1d73227db4db3ecf2d9c897a5efa7
+          mkdir "$RUNNER_TEMP/dashboard"
+          cp -R driveguard-console/initial/{alerts,drives,manifest.json,model.json,monitoring.json,overview.json,pipeline.json,browser-model.json} "$RUNNER_TEMP/dashboard/"
+          python - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path(os.environ["RUNNER_TEMP"])/"dashboard"/"manifest.json"
+          data = json.loads(p.read_text())
+          data.pop("source_commit", None)
+          p.write_text(json.dumps(data, separators=(",", ":")))
+          PY
+          printf 'FROM scratch\nCOPY . /data/\n' | docker build -t "$IMAGE" -f - "$RUNNER_TEMP/dashboard"
+      - name: Register the initial JSON snapshot
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "::error::Existing package detected. Will not overwrite it."
+            exit 1
+          fi
+          docker push "$IMAGE"
