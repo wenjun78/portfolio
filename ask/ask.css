@@ -339,6 +339,7 @@ a { color: inherit; }
 .a-body code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
 .a-body pre { margin: 0 0 0.8em; padding: 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
 .a-body.is-error { color: var(--danger); text-align: left; }
+.prepared-preview { color: var(--soft); text-align: left; }
 .a-body.is-waiting { color: var(--mist); text-align: left; }
 
 /* While Capy thinks, a firefly keeps time with the ones in the tree. */

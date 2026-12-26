@@ -26,7 +26,9 @@ at night, a question box, and answers about WenJun that arrive as they are writt
 - **The engine starts when it is asked.** Since 26 Dec 2026 it runs on Vercel, which starts it for a request
   and stops it when none come; the first reply after a quiet spell takes longer, because the engine and its
   database both have to start. The page is complete meanwhile (`site.js` is its own copy of the page copy),
-  says "Capy is waking up" while it waits, and sends a question that was asked meanwhile once the engine is up.
+  and the visitor can use a prepared answer immediately. For a custom question, a related preview appears
+  after 2.5 seconds when available. The first live text replaces it. The connection can take up to 45 seconds
+  before the page offers offline help. Stop cancels the pending question.
   Before that the engine ran on Render's free plan, which stopped it when idle and took about a minute to
   start it. The Ask page does not need scheduled wake-up requests on Vercel.
 

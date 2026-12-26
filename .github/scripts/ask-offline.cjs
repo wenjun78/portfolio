@@ -15,6 +15,7 @@ let mode;
 const conversation = "a".repeat(32);
 const turnID = "c".repeat(32);
 let saved = [];
+let releaseStartup;
 
 async function serve(route) {
   const req = route.request();
@@ -27,6 +28,7 @@ async function serve(route) {
   const reply = (json, status = 200) => route.fulfill({ headers, json, status });
   switch (url.pathname) {
     case "/api/site":
+      if (mode === "cold") await new Promise(resolve => { releaseStartup = resolve; });
       if (mode === "hanging") return; // intentionally leave the request pending
       if (mode === "offline") return route.abort();
       return reply({ model_connected: true });
@@ -160,6 +162,32 @@ async function checkChat(page) {
   console.log("Mixed history, topic change, Stop, partial streams, dropped requests, quota and privacy passed");
 }
 
+async function checkColdStart(browser) {
+  const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers: "block" });
+  await page.route("**/*", serve);
+  await page.clock.install();
+  page.on("pageerror", error => errors.push(error.message));
+  const before = posts.length;
+  mode = "cold";
+  const start = page.waitForRequest(api + "/api/site");
+  await page.goto(chat + "?lang=en", { waitUntil: "domcontentloaded" });
+  await start;
+  await page.locator("#starters .starter").first().click();
+  assert.match(await page.locator(".turn .a-body").innerText(), /SQL/);
+  await page.locator("#question").fill("What did he publish in that research paper?");
+  await page.locator("#ask").click();
+  await page.clock.fastForward(32000);
+  assert.match(await page.locator(".prepared-preview").innerText(), /SHAP/);
+  assert.equal(posts.length, before);
+  releaseStartup();
+  await page.locator(".turn").last().locator(".a-body:not([aria-busy])").waitFor({ timeout: 5000 });
+  assert.equal(await page.locator(".turn").last().locator(".a-body").innerText(), "A live response.");
+  assert.equal(await page.locator(".prepared-preview").count(), 0);
+  assert.equal(posts.length, before + 1, "exactly one live request after startup");
+  await page.close();
+  console.log("32-second simulated startup, local answer, related preview and one live response passed");
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.ASK_CHROME ? { executablePath: process.env.ASK_CHROME } : { channel: "chromium" });
   try {
@@ -177,6 +205,7 @@ async function checkChat(page) {
     await checkStarters(page, "exhausted", "en");
     await checkStarters(page, "exhausted", "zh");
     await checkChat(page);
+    await checkColdStart(browser);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

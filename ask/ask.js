@@ -45,6 +45,7 @@
       thinking: function (mascot) { return mascot + " is thinking…"; },
       unreachable: "Live chat is unavailable. Prepared answers still work.",
       retry: "Reconnect",
+      preview: "A related answer from the portfolio while you wait",
       prepared: "Prepared answer from WenJun’s portfolio.",
       related: "Live answer unavailable. This prepared answer covers a related topic.",
       choices: "A live answer isn’t available. Choose a prepared question below.",
@@ -85,6 +86,7 @@
       thinking: function (mascot) { return mascot + " 正在思考…"; },
       unreachable: "实时问答暂时不可用，仍可查看预设回答。",
       retry: "重新连接",
+      preview: "等待实时回答时，可以先看看作品集中的相关内容",
       prepared: "来自 WenJun 作品集的预设回答。",
       related: "暂时无法实时回答，以下是相关主题的预设回答。",
       choices: "暂时无法实时回答，可以选择以下预设问题。",
@@ -475,16 +477,24 @@
     showEngine();
   }
 
+  // Vercel and the database can take tens of seconds to start after a quiet spell.
+  // A preview may appear while the original request is pending. It never creates a second request.
+  var startupTimeout = 45000;
   function showWaiting(view) {
     var who = names();
     view.body.classList.add("is-waiting");
     var asleep = engine === "waking" || engine === "down";
     view.body.replaceChildren(el("span", "waiting"), document.createTextNode(asleep ? T.wakingTurn(who.mascot) : T.thinking(who.mascot)));
+    if (view.preview) {
+      var sample = el("div", "prepared-preview");
+      window.renderMarkdown(sample, view.preview.answer, { citations: false });
+      view.body.append(el("p", "", T.preview), sample);
+    }
   }
 
   function fetchSite() {
     var timer = new AbortController();
-    var timeout = setTimeout(function () { timer.abort(); }, 10000);
+    var timeout = setTimeout(function () { timer.abort(); }, startupTimeout);
     return fetch(API + "/api/site", { mode: "cors", credentials: "omit", cache: "no-store", signal: timer.signal })
       .then(function (response) {
         if (!response.ok) throw new Error("status " + response.status);
@@ -747,6 +757,15 @@
     var frame = 0;
     var timedOut = false;
     var timer;
+    var previewTimer = setTimeout(function () {
+      if (pending !== view || !prepared) return;
+      view.preview = prepared.related(question, lang);
+      if (!view.preview) return;
+      var stick = nearBottom();
+      showWaiting(view);
+      statusLine.textContent = T.preview;
+      if (stick) scrollToEnd();
+    }, 2500);
     function watchdog(ms) {
       clearTimeout(timer);
       timer = setTimeout(function () { timedOut = true; controller.abort(); }, ms);
@@ -788,11 +807,11 @@
 
     try {
       if (quota.left === 0 || navigator.onLine === false) throw new Error("Live chat unavailable");
-      watchdog(12000);
+      watchdog(startupTimeout + 15000); // allow for the visit and history calls after startup
       // A user can retry after an outage. Never replay a POST automatically if its reply was lost.
       await Promise.race([engine === "down" ? reconnect() : session, stoppedBy(signal)]);
       if (quota.left === 0 || site.model_connected === false) throw new Error("Live chat unavailable");
-      watchdog(25000);
+      watchdog(startupTimeout);
       var response = await api("/api/chat", {
         method: "POST",
         body: JSON.stringify({ message: withContext(question, limit), conversation_id: conversationId, src: src, lang: lang }),
@@ -844,6 +863,7 @@
     }
 
     clearTimeout(timer);
+    clearTimeout(previewTimer);
     pending = null; // the wait is over, however it ended
     if (frame) cancelAnimationFrame(frame);
     if (!failed && !stopped && !answer.trim()) {
