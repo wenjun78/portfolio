@@ -1,24 +1,7 @@
-/* The demo only reads the verified browser export shipped alongside this script. */
+/* Keep the fleet, alerts and model pinned to the same verified export. */
 (() => {
   "use strict";
-  const root = new URL("initial/", document.currentScript.src);
-  const cache = new Map();
-  function json(path) {
-    if (!cache.has(path)) {
-      const pending = fetch(new URL(path, root).href, {
-        cache: "no-cache", signal: AbortSignal.timeout(15000)
-      }).then(response => {
-        if (!response.ok) throw new Error("Snapshot file unavailable (" + response.status + ")");
-        return response.json();
-      }).catch(error => {
-        cache.delete(path);
-        throw error;
-      });
-      cache.set(path, pending);
-    }
-    return cache.get(path);
-  }
-
+  const {ready, json} = window.driveguardFeed;
   const hex = s => Array.from(new TextEncoder().encode(s), x => x.toString(16).padStart(2, "0")).join("");
   async function drive(serial) {
     const manifest = await json("manifest.json");
@@ -36,10 +19,13 @@
     const u = new URL(path, location.origin), route = u.pathname.slice(5);
     let data;
     if (route === "status") {
-      const manifest = await json("manifest.json");
+      const {manifest, sha} = await ready;
+      const delayed = Date.now() - Date.parse(manifest.generated_at) > 48*3600000;
       data = {
         as_of: manifest.as_of, generated_at: manifest.generated_at, primary: "snapshot",
-        note: "Daily updates are paused. You’re viewing the bundled historical snapshot."
+        note: !sha ? "The update feed is unavailable. Showing the bundled historical snapshot."
+          : delayed ? "Daily export delayed. Showing the last verified historical replay."
+          : "Showing the latest verified historical replay."
       };
     } else if (route === "alerts") {
       const manifest = await json("manifest.json");

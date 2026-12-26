@@ -1,6 +1,6 @@
 // Use the same public snapshot as the fleet console on both hosts.
 (() => {
-  const BASE = new URL("driveguard-console/initial/", document.currentScript.src).href;
+  const {json} = window.driveguardFeed;
   const EPOCH = Date.UTC(1970, 0, 1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dmy = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
@@ -66,7 +66,7 @@
 
   const els = document.querySelectorAll("[data-dg]");
   if (!els.length || !window.fetch) return;
-  const get = (f) => fetch(BASE + f, { cache: "no-cache" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const get = f => json(f).catch(() => null);
   Promise.all([get("model.json"), get("overview.json")]).then(([model, overview]) => {
     if (!model) return;
     const v = values(model, overview);

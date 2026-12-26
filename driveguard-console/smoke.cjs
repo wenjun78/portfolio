@@ -36,6 +36,16 @@ async function checkConsole(browser, base) {
     assert.equal(new URL(response.url()).origin,new URL(base).origin,"Console redirected to another host");
     await page.waitForFunction(()=>document.querySelector("#ov-kpis")?.children.length>=5,{},{timeout:90000});
     assert((await page.locator("#status-text").textContent()).includes("snapshot"));
+    const state = await page.evaluate(async () => {
+      if (!window.driveguardFeed) return null;
+      const {sha, manifest} = await window.driveguardFeed.ready;
+      return {sha, date: manifest.as_of, exported: manifest.generated_at};
+    });
+    assert(state && /^[0-9a-f]{40}$/.test(state.sha), "Public versioned feed unavailable");
+    assert((await page.locator("#banner").textContent()).includes(state.exported.slice(0,10)));
+    console.log(base, "data revision", state.sha, "replay", state.date, "export", state.exported);
+    if (checkConsole.revision) assert.equal(checkConsole.revision, state.sha, "Demos are using different exports");
+    checkConsole.revision = state.sha;
     await page.locator('a[data-view="alerts"]').click();
     await page.waitForFunction(()=>document.querySelector("#al-table tbody tr.clickable"),{},{timeout:60000});
     await page.waitForFunction(()=>document.querySelector("#dr-meta")?.children.length>=4,{},{timeout:60000});

@@ -250,7 +250,7 @@
     const vt = $("#md-versions tbody"); vt.innerHTML = "";
     for (const v of d.versions || []) {
       const isChamp = v.version === d.champion.version;
-      vt.append(el("tr", {}, el("td", { class: "mono" }, "v" + v.version), el("td", { class: "mono" }, fmt.ts(v.created)), el("td", { class: "mono" }, fmt.num(v.val_pr_auc, 4)), el("td", { class: "mono" }, fmt.num(v.test_pr_auc, 4)), el("td", { class: "mono" }, (v.run_id || "").slice(0, 8)), el("td", {}, isChamp ? el("span", { class: "pill healthy" }, "@champion") : "")));
+      vt.append(el("tr", {}, el("td", { class: "mono" }, "v" + v.version), el("td", { class: "mono" }, fmt.ts(v.created)), el("td", { class: "mono" }, fmt.num(v.val_pr_auc, 4)), el("td", { class: "mono" }, fmt.num(v.test_pr_auc, 4)), el("td", {}, isChamp ? el("span", { class: "pill healthy" }, "@champion") : "")));
     }
   }
 

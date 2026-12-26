@@ -55,7 +55,7 @@
           <li><b>Alert budget</b> — the top 0.5% of the fleet each day is flagged; that is the list an operator works.</li>
           <li><b>Matured</b> — a snapshot's outcomes are known only 30 days later; recall and precision here are real, not validation numbers.</li>
           <li><b>Reason codes</b> — per-alert TreeSHAP contributions from the booster: <i>why</i> this drive, today.</li>
-          <li><b>Replay</b> — The date shows the day being scored in the historical fleet. Daily updates are paused, and all published alert dates remain available.</li>
+          <li><b>Replay</b> — The date shows the day being scored in the historical fleet. The console checks for a verified daily export and keeps the last available results during delays.</li>
         </ul>
       </div>
     </div>
@@ -110,7 +110,7 @@
       <div class="card"><div class="card-head"><h3>Feature importance (gain)</h3></div><canvas id="chart-imp" height="260"></canvas></div>
     </div>
     <div class="card"><div class="card-head"><h3>Registered versions</h3><span class="muted">promotion to @champion requires val PR-AUC ≥ incumbent</span></div>
-      <table class="table" id="md-versions"><thead><tr><th>Version</th><th>Created</th><th>Val PR-AUC</th><th>Test PR-AUC</th><th>Run</th><th></th></tr></thead><tbody></tbody></table>
+      <table class="table" id="md-versions"><thead><tr><th>Version</th><th>Created</th><th>Val PR-AUC</th><th>Test PR-AUC</th><th></th></tr></thead><tbody></tbody></table>
     </div>
   </section>
 
@@ -166,7 +166,8 @@
   <span class="muted">Data: Backblaze Drive Stats, with attribution · Platform: Databricks (Free Edition) · © 2026 wjun78</span>
 </footer>
 <script src="./browser-model.js"></script>
-<script src="./static-api.js?v=20261210"></script>
-<script src="./app.js"></script>
+<script src="./feed.js?v=1"></script>
+<script src="./static-api.js?v=20261226"></script>
+<script src="./app.js?v=20261226"></script>
 </body>
 </html>
