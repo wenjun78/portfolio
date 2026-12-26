@@ -42,6 +42,8 @@ jobs:
           node-version: '22'
       - name: Files in ask/
         run: node .github/scripts/ask-smoke.cjs --files
+      - name: Timing (one-off, this branch only)
+        run: node .github/scripts/ask-timing.cjs
       - name: Install Chromium and Playwright
         if: github.event_name != 'pull_request'
         run: |
