@@ -6,8 +6,8 @@
 window.ASK_SITE = {
   "name": "Lau Wen Jun",
   "short_name": "WenJun",
-  "tagline": "Passionate about AI and machine learning, data science, data engineering and research: turning data into insight, prediction and systems that run in production.",
-  "intro": "Meet Capy, WenJun's capybara. Everything Capy says comes from WenJun's CV and portfolio: ask about his experience, projects, skills, research or how to reach him. If something isn't covered, Capy says so; that's a good question for WenJun himself in an interview. Private questions (age, family, health, pay) are not answered.",
+  "tagline": "AI systems, data engineering and applied research",
+  "intro": "I’m Capy, WenJun’s portfolio assistant. Ask what he built at Lenovo, how he tested it or what he led. I draw on his CV and portfolio. I don’t answer private questions about age, family, health or pay.",
   "suggestions": [
     "What kind of AI work does WenJun do?",
     "What is WenJun's experience with RAG and LLM agents?",
@@ -26,8 +26,8 @@ window.ASK_SITE = {
   "mascot": "Capy",
   "translations": {
     "zh": {
-      "tagline": "热爱人工智能与机器学习、数据科学、数据工程和研究：把数据变成洞察、预测，以及真正上线运行的系统。",
-      "intro": "这是 Capy，WenJun 的水豚助手。Capy 的每一句回答都来自 WenJun 的简历和作品集：你可以问他的工作经历、项目、技能、研究，或者如何联系他。资料里没有的，Capy 会直说——那正适合在面试中亲自问 WenJun。涉及隐私的问题（年龄、家庭、健康、薪酬）不予回答。",
+      "tagline": "AI 系统、数据工程与应用研究",
+      "intro": "我是 Capy，WenJun 的作品集助手。想了解他在联想开发了什么、如何验证结果，或带过哪些团队？我的回答基于他的简历和作品集。薪酬、家庭、健康和年龄等私人问题不在回答范围内。",
       "suggestions": [
         "WenJun 做哪些 AI 方面的工作？",
         "WenJun 在 RAG 和 LLM 智能体方面有什么经验？",

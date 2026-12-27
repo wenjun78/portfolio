@@ -53,6 +53,18 @@ function checkFiles() {
     assert.equal(list.length, 6);
     for (const question of list) assert(prepared.exact(question)?.answer, "Missing local answer for " + question);
   }
+  const homepage = fs.readFileSync(path.join(folder, "../index.html"), "utf8");
+  for (const lang of ["en", "zh"]) {
+    const questions = prepared.questions(lang);
+    assert.equal(new Set(questions).size, 12, "public fallback topics must have distinct questions");
+    for (const question of questions) {
+      const answer = prepared.exact(question)?.answer;
+      assert(answer, "Missing local answer for " + question);
+      for (const [, id] of answer.matchAll(/wenjun78\.github\.io\/portfolio\/#([a-z0-9-]+)/g)) {
+        assert(homepage.includes('id="' + id + '"'), "Broken portfolio deep link: #" + id);
+      }
+    }
+  }
   say("files: versions are current, the policy is strict, no contact details are stored in the page");
   return { engine, site };
 }

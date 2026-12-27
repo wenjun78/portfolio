@@ -185,10 +185,24 @@ async function checkChat(page) {
   assert.equal(await page.locator("#notice").isVisible(), false);
   mode = "live";
   assert.match(await (await send("How can I contact WenJun?")).innerText(), /A live response/);
+  async function extraTopics(markers) {
+    const turns = page.locator(".turn");
+    const choices = turns.nth((await turns.count()) - 1).locator(".starter");
+    assert.equal(await choices.count(), 12);
+    for (const [index, marker] of markers.entries()) {
+      await choices.nth(index + 6).click();
+      const answer = page.locator(".turn").last();
+      await answer.locator(".a-body:not([aria-busy])").waitFor();
+      assert.equal(await answer.getAttribute("data-source"), "prepared");
+      assert.match(await answer.innerText(), marker);
+    }
+  }
   mode = "429";
   const unsupported = await send("When will his certifications expire?");
   assert.match(await unsupported.innerText(), /don’t have a prepared answer/);
-  assert.equal(await unsupported.locator(".starter").count(), 6);
+  const exhaustedAt = posts.length;
+  await extraTopics([/one sprint early/, /Databricks/, /94.5%/, /Book Prize/, /43/, /18 days/]);
+  assert.equal(posts.length, exhaustedAt);
   assert.match(await page.locator("#notice").innerText(), /WenJun covers the API costs/);
   assert.match(await (await send("Which certifications does WenJun hold?")).innerText(), /AWS/);
   const used = posts.length;
@@ -196,9 +210,10 @@ async function checkChat(page) {
   assert.match(await page.locator("#notice").innerText(), /次数已用完/);
   assert.match(await (await send("介绍一下 WenJun 的论文")).innerText(), /SHAP/);
   const privateQuestion = await send("他的薪资和工作经历是什么？");
-  assert.equal(await privateQuestion.locator(".starter").count(), 6);
+  const privateChoices = page.locator(".turn").nth((await page.locator(".turn").count()) - 1);
   assert.match(await privateQuestion.innerText(), /还没有为这个问题准备答案/);
-  await privateQuestion.locator(".starter").last().click();
+  await extraTopics([/四人/, /Databricks/, /94.5%/, /2025/, /43/, /18 天/]);
+  await privateChoices.getByRole("button", { name: "如何联系 WenJun？" }).click();
   assert.match(await page.locator(".turn").last().innerText(), /LinkedIn/);
   assert.equal(posts.length, used, "exhausted quota must prevent additional chat requests");
   await hiddenCount(page);
