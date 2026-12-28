@@ -10,10 +10,9 @@
       "(`[^`\\n]+`)", // 1 code
       "(\\*\\*[^*\\n]+\\*\\*)", // 2 bold
       "(\\*[^*\\s][^*\\n]*\\*)", // 3 italic
-      "(\\[([^\\]\\n]+)\\]\\(((?:https?:\\/\\/|mailto:)[^\\s)]+)\\))", // 4 link, 5 label, 6 url
+      "(\\[([^\\]\\n]+)\\]\\((https?:\\/\\/[^\\s)]+)\\))", // 4 link, 5 label, 6 url
       "(\\[(\\d{1,2})\\])", // 7 citation, 8 number
       "(https?:\\/\\/[^\\s<>()\\[\\]]*[^\\s<>()\\[\\].,;:!?'\"])", // 9 bare url
-      "([\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)", // 10 email
     ].join("|"),
     "g"
   );
@@ -43,10 +42,8 @@
     var a = document.createElement("a");
     a.href = href;
     soft(a, label);
-    if (href.indexOf("mailto:") !== 0) {
-      a.target = "_blank";
-      a.rel = "noopener noreferrer nofollow";
-    }
+    a.target = "_blank";
+    a.rel = "noopener noreferrer nofollow";
     return a;
   }
 
@@ -86,8 +83,6 @@
         }
       } else if (match[9]) {
         node = link(match[9], match[9]);
-      } else {
-        node = link("mailto:" + match[10], match[10]);
       }
       parent.appendChild(node);
       last = INLINE.lastIndex;
@@ -95,10 +90,24 @@
     if (last < text.length) soft(parent, text.slice(last));
   }
 
+  // A stale response or a restored turn must be safe before it reaches the DOM or read-aloud.
+  // Match incomplete domains too, as model output arrives in pieces. Preserve metrics like mAP@50.
+  function publicText(value) {
+    var text = String(value || "");
+    if (!/[@＠]|%40|&#(?:64|x40);|[\[(]at[\])]|mailto:/i.test(text)) return text;
+    var replacement = document.documentElement.lang.startsWith("zh") ? "〔邮箱已隐藏〕" : "[email hidden]";
+    return text
+      .replace(/\[[^\]\n]*\]\(\s*mailto:[^)\s]*\)?/gi, replacement)
+      .replace(/(?:mailto:\s*)?[\w.%+-]{1,128}\s*(?:[@＠]|%40|&#(?:64|x40);|[\[(]at[\])])\s*[\w.-]*(?:\s*[\[(]dot[\])]\s*[\w.-]+)*/gi,
+        function (match) { return /^(?:m?ap|recall|precision|ndcg|hit|top|accuracy)@\d+(?:\.\d+)?\.?$/i.test(match) ? match : replacement; })
+      .replace(/mailto:\S*/gi, replacement);
+  }
+  window.publicChatText = publicText;
+
   function render(target, markdown, options) {
     options = options || {};
     var fragment = document.createDocumentFragment();
-    var source = String(markdown).replace(/\r\n/g, "\n");
+    var source = publicText(markdown).replace(/\r\n/g, "\n");
     if (options.citations === false) {
       // Citations switched off: remove the markers and the space before them, so
       // "queries [1]." reads "queries." (markers followed by "(" are links, kept).

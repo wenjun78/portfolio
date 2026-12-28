@@ -8,11 +8,11 @@ window.AskPrepared = (function () {
       id: "work",
       match: /\b(?:lenovo|ai (?:work|engineer(?:ing)?|systems?|experience)|customer master|nl[ -]to[ -]sql|career|work experience)\b|联想|客户主数据|工作经历|人工智能工作/i,
       en: {
-        question: "What kind of AI work does WenJun do?",
+        question: "What did he ship at Lenovo?",
         answer: "At [Lenovo](https://wenjun78.github.io/portfolio/#lenovo), WenJun led the October 2026 launch of the Customer Master Data Assistant. It turns plain English into read-only SQL across over 13 million customer records. WenJun routed requests by intent, cutting sequential LLM calls by 67–71% to two per query."
       },
       zh: {
-        question: "WenJun 做哪些 AI 方面的工作？",
+        question: "他在联想到底做了什么？",
         answer: "在[联想](https://wenjun78.github.io/portfolio/#lenovo)，WenJun 主导开发的客户主数据助手于 2026 年 10 月上线，它将日常语言转换为只读 SQL，供团队查询 1,300 多万条客户记录。他按问题选择所需的智能体，把每次查询的串行模型调用减少了 67–71%，降到两次。"
       },
     },
@@ -54,26 +54,38 @@ window.AskPrepared = (function () {
     },
     {
       id: "projects",
-      match: /\b(?:projects?|portfolio|demos?|ask wj)\b|作品集|项目|演示/i,
+      match: /\b(?:projects?|portfolio|demos?)\b|作品集|项目|演示/i,
       en: {
-        question: "What projects are in WenJun's portfolio?",
+        question: "Which projects can I try?",
         answer: "Try [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) for sales and delivery questions or [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) for failure alerts on historical drive data. [MOLOA](https://wenjun78.github.io/portfolio/moloa.html) explores mortgage risk. [Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html) is this bilingual assistant."
       },
       zh: {
-        question: "WenJun 的作品集里有哪些项目？",
+        question: "哪些项目可以让我试一试？",
         answer: "可以用 [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) 查询销售和配送数据，或在 [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 查看基于历史数据的硬盘故障预警。[MOLOA](https://wenjun78.github.io/portfolio/moloa.html) 研究房贷风险。[Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html) 就是你正在使用的双语助手。"
       },
     },
     {
+      id: "capy",
+      match: /\b(?:ask[ _-]?wj|capy|capybara)\b|水豚/i,
+      en: {
+        question: "Capy, how did he build you?",
+        answer: "My reading list is WenJun’s CV and project notes. He built [Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html) with FastAPI and LangGraph. I look up the relevant passages using keywords and meaning, then use them to answer in English or Chinese."
+      },
+      zh: {
+        question: "Capy，他是怎么把你做出来的？",
+        answer: "我的书单很短，只有 WenJun 的简历和项目笔记。他用 FastAPI 和 LangGraph 做了 [Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html)。你提问时，我会结合关键词和语义找出相关段落，再用中文或英文回答。"
+      },
+    },
+    {
       id: "contact",
-      match: /\b(?:contact|reach|linkedin|e-?mail|connect|get in touch|message him)\b|联系|联络|领英|邮箱|电邮/i,
+      match: /\b(?:contact|reach|linkedin|connect|get in touch|message him)\b|联系|联络|领英/i,
       en: {
         question: "How can I contact WenJun?",
-        answer: "You can message WenJun on [LinkedIn](https://www.linkedin.com/in/wjun/). He welcomes conversations about AI engineering, machine learning and applied research."
+        answer: "You can message WenJun on [LinkedIn](https://www.linkedin.com/in/wjun/). I keep his email and phone number private."
       },
       zh: {
         question: "如何联系 WenJun？",
-        answer: "可以通过 [LinkedIn](https://www.linkedin.com/in/wjun/) 给 WenJun 发消息。他很乐意交流 AI 工程、机器学习和应用研究方面的话题。"
+        answer: "可以通过 [LinkedIn](https://www.linkedin.com/in/wjun/) 给 WenJun 发消息。他的邮箱和电话号码不公开。"
       },
     },
     {
@@ -128,11 +140,11 @@ window.AskPrepared = (function () {
       id: "evaluation",
       match: /\bbi[ -]?copilot\b|商业智能助手/i,
       en: {
-        question: "How did WenJun evaluate BI Copilot?",
+        question: "How did BI Copilot do on its SQL test?",
         answer: "On a held-out set, [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot.html) matched 43 of 45 reference SQL results. The compiler alone matched 22. In separate development runs, p95 latency fell by 56% to 7.4 seconds. That timing describes those test runs."
       },
       zh: {
-        question: "WenJun 如何评估 BI Copilot？",
+        question: "BI Copilot 的 SQL 测试考得怎么样？",
         answer: "在留出测试中，[BI Copilot](https://wenjun78.github.io/portfolio/bicopilot.html) 在 45 道 SQL 题中有 43 道与参考结果一致，单独使用编译器时为 22 道。在另一组开发测试中，p95 延迟下降了 56%，降至 7.4 秒。这个延迟只对应开发测试。"
       },
     },
@@ -140,11 +152,11 @@ window.AskPrepared = (function () {
       id: "driveguard",
       match: /\b(?:driveguard|drive failure|failing drives?)\b|硬盘故障/i,
       en: {
-        question: "How early did DriveGuard flag failing drives?",
+        question: "How early did DriveGuard warn?",
         answer: "In a 90-day held-out test, [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) gave a median of 18 days’ warning for failures it detected. Daily alerts were capped at 0.5% of drives."
       },
       zh: {
-        question: "DriveGuard 能提前多久发现硬盘故障？",
+        question: "DriveGuard 能提前多久预警硬盘故障？",
         answer: "在 90 天的留出测试中，[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 对已识别的故障提前发出预警，预警时间的中位数为 18 天。每天最多对 0.5% 的硬盘发出警报。"
       },
     },
@@ -166,7 +178,7 @@ window.AskPrepared = (function () {
 
   // A loose match is only a labelled suggestion after live help fails, never a substitute for a live question.
   function related(text, lang) {
-    if (/\b(?:salary|pay|age|family|personal|medical history|health|home address|street address|phone|private)\b|年龄|薪资|工资|家人|住址|电话|隐私/i.test(text)) return null;
+    if (/\b(?:salary|pay|age|family|personal|medical history|health|home address|street address|phone|e[ -]?mail|private)\b|年龄|薪资|工资|家人|住址|电话|電話|邮箱|郵箱|電郵|电邮|隐私/i.test(text)) return null;
     var matches = topics.filter(function (topic) { return topic.match.test(text); });
     if (matches.length > 1) matches = matches.filter(function (topic) { return topic.id !== "work"; });
     return matches.length === 1 ? matches[0][lang] : null;

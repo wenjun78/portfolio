@@ -72,6 +72,6 @@ sentence at a time, as they arrive.
 
 Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is
 changed in `ask_wj/site.json`; then run `python scripts/export_site.py ../portfolio/ask/site.js` there and
-commit the result here. When changing a question, update its pair in `prepared.js` too. The file checks enforce this. An email address never goes into this repo: the engine sends the links.
+commit the result here. When changing a question, update its pair in `prepared.js` too. The file checks enforce this. LinkedIn is the only contact link in both copies. Keep email and phone details out of the page and replies.
 
 Another site that should show the chat has to be added to `origins` in `ask_wj/site.json` first.

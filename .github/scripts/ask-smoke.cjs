@@ -36,7 +36,7 @@ function checkFiles() {
   assert(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), "no inline scripts");
   assert(!/\sstyle="/.test(html), "no inline styles (the policy would drop them)");
 
-  // The repo is public; the engine's is not. Contact details reach the page from the engine, never from here.
+  // Neither this page nor the engine should publish a private email address.
   for (const name of fs.readdirSync(folder).filter((file) => /\.(html|js|css|svg)$/.test(file))) {
     const text = read(name);
     assert(!/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i.test(text), name + " must not carry an email address");
@@ -56,7 +56,7 @@ function checkFiles() {
   const homepage = fs.readFileSync(path.join(folder, "../index.html"), "utf8");
   for (const lang of ["en", "zh"]) {
     const questions = prepared.questions(lang);
-    assert.equal(new Set(questions).size, 12, "public fallback topics must have distinct questions");
+    assert.equal(new Set(questions).size, 13, "public fallback topics must have distinct questions");
     for (const question of questions) {
       const answer = prepared.exact(question)?.answer;
       assert(answer, "Missing local answer for " + question);
@@ -93,6 +93,10 @@ async function checkEngine(engine, site) {
   assert.equal(response.headers.get("access-control-allow-credentials"), null, "no cookies across sites");
   const live = await response.json();
   assert(!("origins" in live), "the engine must not publish its access list");
+  assert.deepEqual(live.links, site.links, "Only the approved public links may come from the engine");
+  assert.doesNotMatch(JSON.stringify(live), /mailto:|[@＠]|%40/i);
+  assert.equal(site.intro, live.intro);
+  assert.equal(site.tagline, live.tagline);
   assert.deepEqual(site.suggestions, live.suggestions, "ask/site.js: starter questions differ from the engine's");
   assert.deepEqual(site.translations?.zh?.suggestions, live.translations?.zh?.suggestions, "ask/site.js: Chinese starter questions differ from the engine's");
   say("engine: answered in " + ((Date.now() - began) / 1000).toFixed(1) + " s and allows " + ORIGIN + "; starter questions match");

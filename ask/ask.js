@@ -26,10 +26,10 @@
 
   var STRINGS = {
     en: {
-      title: function (mascot, first) { return "Ask " + mascot + " about " + first; },
+      title: function (mascot, first) { return "Ask WJ | A portfolio you can interview"; },
       headline: function (mascot, first) { return "Ask " + mascot + " about " + first + "."; },
       scene: function (mascot) { return mascot + " the capybara soaking in a river at night while fireflies gather in the tree above"; },
-      placeholder: function (first) { return "Ask a question about " + first; },
+      placeholder: function (first) { return "Ask Capy in English or Chinese"; },
       placeholderShort: function (first) { return "Ask about " + first; },
       questionLabel: "Your question",
       ask: "Ask", stop: "Stop", askLabel: "Ask the question", stopLabel: "Stop the answer",
@@ -64,9 +64,9 @@
     },
     zh: {
       title: function (mascot, first) { return "向 " + mascot + " 了解 " + first; },
-      headline: function (mascot, first) { return "向 " + mascot + " 了解 " + first + "。"; },
+      headline: function (mascot, first) { return "想了解 " + first + "？问问 " + mascot + "。"; },
       scene: function (mascot) { return "水豚 " + mascot + " 夜里泡在河中，萤火虫聚在上方的树上"; },
-      placeholder: function (first) { return "向 " + first + " 的助手提问"; },
+      placeholder: function (first) { return "用中文或英文问问 Capy"; },
       placeholderShort: function (first) { return "问问 " + first + " 的事"; },
       questionLabel: "你的问题",
       ask: "提问", stop: "停止", askLabel: "提交问题", stopLabel: "停止回答",
@@ -163,7 +163,7 @@
   // The first two sentences of a text, and the rest. Works for English and Chinese punctuation.
   function introParts(text) {
     text = String(text || "").trim();
-    var sentence = /[^.!?。！？]+[.!?。！？]+["”’)）]*\s*/g;
+    var sentence = /[^.!?。！？]+[.!?。！？]+["”’)）」』]*\s*/g;
     var ends = [];
     var match;
     while ((match = sentence.exec(text)) !== null) ends.push(match.index + match[0].length);
@@ -216,13 +216,11 @@
     var links = $("owner-links");
     links.replaceChildren();
     (site.links || []).forEach(function (item) {
-      if (!item || typeof item.url !== "string" || !/^(https:\/\/|mailto:)/.test(item.url)) return;
-      var a = el("a", "", (tr.links && tr.links[item.label]) || item.label);
+      if (!item || !/^https:\/\//i.test(item.url) || /[@＠]|%40|mailto:/i.test(item.url + item.label)) return;
+      var a = el("a", "", window.publicChatText((tr.links && tr.links[item.label]) || item.label));
       a.href = item.url;
-      if (item.url.indexOf("mailto:") !== 0) {
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-      }
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
       links.appendChild(a);
     });
 
@@ -282,10 +280,10 @@
     var note = $("voice-note");
 
     function plain(text) {
-      return text
+      return window.publicChatText(text)
         .replace(/```[\s\S]*?```/g, " ")
         .replace(/\[\d{1,2}\](?!\()/g, "")
-        .replace(/\[([^\]\n]+)\]\((?:https?:\/\/|mailto:)[^\s)]+\)/g, "$1")
+        .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/g, "$1")
         .replace(/https?:\/\/\S+/g, " ")
         .replace(/^\s*(?:[-*•]|\d{1,3}[.)])\s+/gm, "")
         .replace(/[*_`#>]+/g, "")
@@ -421,6 +419,7 @@
       // Called as the answer grows; `whole` is true once it has all arrived.
       hear: function (answer, whole) {
         if (!on) return;
+        answer = window.publicChatText(answer);
         var fresh = answer.slice(spoken);
         var found = sentences(fresh);
         found.parts.forEach(function (part) { say(part); });
@@ -598,7 +597,7 @@
     toggle.type = "button";
     toggle.setAttribute("aria-expanded", "true");
     toggle.appendChild(el("span", "mark", "Q"));
-    toggle.appendChild(el("span", "q-text", question));
+    toggle.appendChild(el("span", "q-text", window.publicChatText(question)));
     toggle.appendChild(el("span", "chevron"));
     toggle.addEventListener("click", function () {
       var collapsed = turn.classList.toggle("is-collapsed");
@@ -718,7 +717,7 @@
   }
 
   async function ask(question) {
-    question = question.trim();
+    question = window.publicChatText(question.trim());
     if (!question || busy) return;
     var limit = site.max_message_chars || 1000;
     if (question.length > limit) {

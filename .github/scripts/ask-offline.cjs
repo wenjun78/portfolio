@@ -73,7 +73,7 @@ async function checkStarters(page, state, language) {
   }
   await hiddenCount(page);
   const buttons = page.locator("#starters .starter");
-  const markers = [/SQL/, /Langflow/, /AWS/, /SHAP/, /DriveGuard/, /LinkedIn/];
+  const markers = [/SQL/, /LangGraph/, /18 (?:days|天)/, /43/, /one sprint early|四人/, /DriveGuard/];
   assert.equal(await buttons.count(), markers.length);
   for (const [index, marker] of markers.entries()) {
     await buttons.nth(index).click();
@@ -126,7 +126,7 @@ async function checkChat(page) {
   mode = "live";
   await page.locator("#starters .starter").nth(1).click();
   await page.locator(".turn .a-body:not([aria-busy])").waitFor();
-  assert.match(posts.at(-1).message, /RAG/);
+  assert.match(posts.at(-1).message, /Capy/);
   const follow = await send("How did he build it?");
   assert.equal(await follow.locator(".a-body").innerText(), "A live response.");
   assert.equal(posts.at(-1).message, "How did he build it?");
@@ -144,7 +144,7 @@ async function checkChat(page) {
   // Reload a mixed local/live conversation with a second prepared turn after the server's answer.
   await page.locator("#restart").click();
   mode = "503";
-  await page.locator("#starters .starter").nth(4).click();
+  await page.locator("#starters .starter").nth(5).click();
   await page.locator(".turn .a-body:not([aria-busy])").waitFor();
   mode = "live";
   await send("Which one uses SQL?");
@@ -157,7 +157,7 @@ async function checkChat(page) {
   await page.reload();
   await page.locator(".q-text").nth(2).waitFor();
   assert.deepEqual(await page.locator(".q-text").allTextContents(), [
-    "What projects are in WenJun's portfolio?", "Which one uses SQL?", "Which certifications does WenJun hold?",
+    "Which projects can I try?", "Which one uses SQL?", "Which certifications does WenJun hold?",
   ]);
   await send("What about his publication?");
   assert.equal(posts.at(-1).message, "What about his publication?", "unrelated topics must stay separate");
@@ -188,9 +188,9 @@ async function checkChat(page) {
   async function extraTopics(markers) {
     const turns = page.locator(".turn");
     const choices = turns.nth((await turns.count()) - 1).locator(".starter");
-    assert.equal(await choices.count(), 12);
+    assert.equal(await choices.count(), 13);
     for (const [index, marker] of markers.entries()) {
-      await choices.nth(index + 6).click();
+      await choices.nth(index + 7).click();
       const answer = page.locator(".turn").last();
       await answer.locator(".a-body:not([aria-busy])").waitFor();
       assert.equal(await answer.getAttribute("data-source"), "prepared");
@@ -301,6 +301,16 @@ async function checkColdStart(browser) {
     await checkStarters(page, "exhausted", "zh");
     await checkChat(page);
     await checkColdStart(browser);
+    // Cached settings and conversations can predate the removal of private addresses.
+    const sample = "person" + "@" + "example.org";
+    await page.evaluate(value => {
+      const node = document.createElement("div");
+      window.renderMarkdown(node, "Call [Email](mailto:" + value + ") or " + value);
+      document.body.appendChild(node);
+      node.id = "legacy";
+    }, sample);
+    assert.doesNotMatch(await page.locator("#legacy").innerHTML(), /mailto:|example.org/);
+    assert.equal(await page.evaluate(() => window.publicChatText("mAP@50")), "mAP@50");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
