@@ -9,10 +9,10 @@
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102018">
-<meta name="description" content="DriveGuard evaluated XGBoost on 33,144 Backblaze drives. In a 90-day test it flagged 71% of failing drives versus 5% for a SMART rule at the same daily alert budget.">
+<meta name="description" content="DriveGuard ranks hard drives for inspection. In a 90-day test, median warning time for detected failures was 18 days with XGBoost and 8 days with a SMART rule.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="DriveGuard — ML Engineering Case Study | Wen Jun Lau">
-<meta property="og:description" content="With alerts limited to 0.5% of drives each day, XGBoost flagged 85 of 120 failing drives. A SMART rule flagged six.">
+<meta property="og:description" content="For failures each method detected, XGBoost gave a median of 18 days’ warning versus 8 days for a SMART rule at the same daily alert limit.">
 <title>DriveGuard — ML Engineering Case Study | Wen Jun Lau</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +35,7 @@ main section{padding:65px 0}.section-label{color:#56804b;margin-bottom:14px}h2{f
 <header class="hero"><div class="wrap">
 <p class="kicker">Signature build / End-to-end ML engineering on Databricks</p>
 <h1>Drive<em>Guard.</em></h1>
-<p class="lead">Which drives should a storage team inspect first? DriveGuard used XGBoost to rank active drives each day in a sample of 33,144 Backblaze drives. In a 90-day test, it flagged 85 of 120 failing drives (71%) in the 30 days before failure. A SMART threshold rule flagged 6 (5%) at the same daily limit of 0.5% of drives. Among the failures each method caught, median warning time rose from 8 days with the rule to 18 days with XGBoost.</p>
+<p class="lead">Which drives should a storage team inspect first? DriveGuard ranked 33,144 Backblaze drives by risk of failure in the next 30 days. In a 90-day test, XGBoost gave a median of <strong>18 days’ warning</strong> for failures it detected. A SMART rule gave 8 days for the failures it detected. Each could flag up to 0.5% of active drives per day.</p>
 <div class="actions"><a class="button" href="driveguard/" target="_blank" rel="noopener noreferrer">Open fleet console ↗</a><a class="button secondary" href="index.html#work">All projects ↗</a></div>
 <div class="tags"><span class="tag">PySpark · Delta · Unity Catalog</span><span class="tag">MLflow pyfunc · model registry · @champion</span><span class="tag">XGBoost · TreeSHAP reason codes</span><span class="tag">Right-censored labels · time-safe windows</span><span class="tag">Databricks Asset Bundle · serverless jobs</span><span class="tag">PSI drift · matured recall · condition task</span><span class="tag">Fleet console · historical replay</span><span class="tag">34 tests · GitHub Actions</span></div>
 </div></header>

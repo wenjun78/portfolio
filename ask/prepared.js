@@ -54,7 +54,7 @@ window.AskPrepared = (function () {
     },
     {
       id: "projects",
-      match: /\b(?:projects?|portfolio|demos?|moloa|ask wj)\b|作品集|项目|演示/i,
+      match: /\b(?:projects?|portfolio|demos?|ask wj)\b|作品集|项目|演示/i,
       en: {
         question: "What projects are in WenJun's portfolio?",
         answer: "Try [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) for sales and delivery questions or [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) for failure alerts on historical drive data. [MOLOA](https://wenjun78.github.io/portfolio/moloa.html) explores mortgage risk. [Ask WJ](https://wenjun78.github.io/portfolio/ask-wj.html) is this bilingual assistant."
@@ -113,15 +113,15 @@ window.AskPrepared = (function () {
       },
     },
     {
-      id: "education",
-      match: /\b(?:degrees?|georgia tech|ubd|universit\w*|studying|qualifications?|digital public health)\b|学位|学历|就读|读书|公共卫生/i,
+      id: "moloa",
+      match: /\b(?:moloa|mortgages?|freddie mac)\b|房贷|房貸|按揭/i,
       en: {
-        question: "Where did WenJun study?",
-        answer: "WenJun is studying part-time for an MS in Computer Science (AI) at Georgia Tech. He holds master’s degrees in Applied Statistics from the University of Malaya (2021) and Digital Public Health from Universiti Brunei Darussalam (2025), both with Distinction. He also received UBD’s University Book Prize. [Education](https://wenjun78.github.io/portfolio/#education)"
+        question: "How does MOLOA assess mortgage risk?",
+        answer: "[MOLOA](https://wenjun78.github.io/portfolio/moloa.html) combines the scores of five XGBoost agents when a loan starts. After six months, a Cox model reassesses risk using payment history. The highest-risk 5% of loans accounted for 37% of defaults over the next 18 months."
       },
       zh: {
-        question: "WenJun 有哪些学历？",
-        answer: "WenJun 正在佐治亚理工学院非全日制攻读计算机科学硕士，主修人工智能。他已取得马来亚大学应用统计学硕士（2021 年）和文莱达鲁萨兰大学数字公共卫生硕士（2025 年），两项学位均以优异成绩完成，并获得文莱达鲁萨兰大学图书奖。[教育经历](https://wenjun78.github.io/portfolio/#education)"
+        question: "MOLOA 如何评估房贷风险？",
+        answer: "[MOLOA](https://wenjun78.github.io/portfolio/moloa.html) 在放款时综合五个 XGBoost 智能体的评分，六个月后再用 Cox 模型结合还款记录重新评估风险。风险最高的 5% 贷款占随后 18 个月违约贷款的 37%。"
       },
     },
     {
@@ -141,11 +141,11 @@ window.AskPrepared = (function () {
       match: /\b(?:driveguard|drive failure|failing drives?)\b|硬盘故障/i,
       en: {
         question: "How early did DriveGuard flag failing drives?",
-        answer: "In a 90-day held-out test, [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) flagged 85 of 120 failing drives (about 71%) in the 30 days before failure. For detected failures the median warning was 18 days. Alerts were capped at 0.5% of drives each day."
+        answer: "In a 90-day held-out test, [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) gave a median of 18 days’ warning for failures it detected. Daily alerts were capped at 0.5% of drives."
       },
       zh: {
         question: "DriveGuard 能提前多久发现硬盘故障？",
-        answer: "在 90 天的留出测试中，[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 在故障前 30 天内识别出 120 块故障硬盘中的 85 块（约 71%）。对于已识别的故障，预警时间中位数为 18 天，每天最多对 0.5% 的硬盘发出警报。"
+        answer: "在 90 天的留出测试中，[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 对已识别的故障提前发出预警，预警时间的中位数为 18 天。每天最多对 0.5% 的硬盘发出警报。"
       },
     },
   ];

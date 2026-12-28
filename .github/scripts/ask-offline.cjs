@@ -200,8 +200,13 @@ async function checkChat(page) {
   mode = "429";
   const unsupported = await send("When will his certifications expire?");
   assert.match(await unsupported.innerText(), /don’t have a prepared answer/);
+  // The public fallback bundle must not offer or contain personal education details.
+  const fallbackCopy = await page.evaluate(() => ["en", "zh"].flatMap(lang =>
+    window.AskPrepared.questions(lang).map(q => q + " " + window.AskPrepared.exact(q).answer)
+  ).join("\n"));
+  assert.doesNotMatch(fallbackCopy, /#education|university book prize|university of malaya|georgia tech|OMSCS|学历|学位|攻读|硕士|85 of 120/i);
   const exhaustedAt = posts.length;
-  await extraTopics([/one sprint early/, /Databricks/, /94.5%/, /Book Prize/, /43/, /18 days/]);
+  await extraTopics([/one sprint early/, /Databricks/, /94.5%/, /MOLOA/, /43/, /18 days/]);
   assert.equal(posts.length, exhaustedAt);
   assert.match(await page.locator("#notice").innerText(), /WenJun covers the API costs/);
   assert.match(await (await send("Which certifications does WenJun hold?")).innerText(), /AWS/);
@@ -212,7 +217,7 @@ async function checkChat(page) {
   const privateQuestion = await send("他的薪资和工作经历是什么？");
   const privateChoices = page.locator(".turn").nth((await page.locator(".turn").count()) - 1);
   assert.match(await privateQuestion.innerText(), /还没有为这个问题准备答案/);
-  await extraTopics([/四人/, /Databricks/, /94.5%/, /2025/, /43/, /18 天/]);
+  await extraTopics([/四人/, /Databricks/, /94.5%/, /MOLOA/, /43/, /18 天/]);
   await privateChoices.getByRole("button", { name: "如何联系 WenJun？" }).click();
   assert.match(await page.locator(".turn").last().innerText(), /LinkedIn/);
   assert.equal(posts.length, used, "exhausted quota must prevent additional chat requests");
