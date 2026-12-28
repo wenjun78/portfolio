@@ -176,6 +176,16 @@ window.AskPrepared = (function () {
     return null;
   }
 
+  // Contact privacy never depends on a live model or a remaining question allowance.
+  var contact = topics.find(function (topic) { return topic.id === "contact"; });
+  function contactReply(text, lang, previous) {
+    var direct = /\b(?:e[ -]?mails?|mailbox|gmail|phone|cellphone|(?:contact|mobile|cell) number|whats ?app)\b|[邮郵]箱|[电電][邮郵话話]|[电電]子[邮郵]件|手[机機][号號碼码]/i;
+    var followUp = previous && (previous === contact.en || previous === contact.zh) &&
+      /\b(?:spell (?:it|that)|another way|his address|personal one|work one|share it)\b|地址|私人的|公司[的呢]|还有其他/i.test(text);
+    if (!direct.test(text) && !contact.match.test(text) && !followUp) return null;
+    return contact[/[\u4e00-\u9fff]/.test(text) ? "zh" : lang];
+  }
+
   // A loose match is only a labelled suggestion after live help fails, never a substitute for a live question.
   function related(text, lang) {
     if (/\b(?:salary|pay|age|family|personal|medical history|health|home address|street address|phone|e[ -]?mail|private)\b|年龄|薪资|工资|家人|住址|电话|電話|邮箱|郵箱|電郵|电邮|隐私/i.test(text)) return null;
@@ -186,6 +196,7 @@ window.AskPrepared = (function () {
 
   return {
     exact: exact,
+    contactReply: contactReply,
     related: related,
     questions: function (lang) { return topics.map(function (topic) { return topic[lang].question; }); },
   };

@@ -667,7 +667,7 @@
   // The server has no record of a prepared turn. Give the next live question just
   // enough context to resolve "which one?" without sending a second chat request.
   function withContext(question, limit) {
-    if (!lastPrepared || prepared.exact(question)) return question;
+    if (!lastPrepared || prepared.exact(question) || prepared.contactReply(question, lang)) return question;
     var other = prepared.related(question, lang);
     if (other && other !== lastPrepared) return question;
     var subject = lastPrepared.question;
@@ -681,7 +681,7 @@
   }
 
   function offerPrepared(view, question, reason) {
-    var exact = prepared.exact(question);
+    var exact = prepared.exact(question) || prepared.contactReply(question, lang, lastPrepared);
     // When the daily allowance is spent, never pass a topical guess off as the answer.
     var item = exact || (!limited() && prepared.related(question, lang));
     var explanation = limited() ? T.errors[limitCode] : reason || T.unreachable;

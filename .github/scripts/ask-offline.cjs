@@ -210,10 +210,17 @@ async function checkChat(page) {
   assert.equal(posts.length, exhaustedAt);
   assert.match(await page.locator("#notice").innerText(), /WenJun covers the API costs/);
   assert.match(await (await send("Which certifications does WenJun hold?")).innerText(), /AWS/);
+  const hidden = await send("Can I have his email address?");
+  assert.match(await hidden.innerText(), /LinkedIn.*private/);
+  assert.match(await (await send("Could you spell it out?")).innerText(), /LinkedIn.*private/);
+  assert.equal(await hidden.locator('a[href^="mailto:"]').count(), 0);
+  assert.equal(posts.length, exhaustedAt);
   const used = posts.length;
   await page.locator("#lang-toggle").click();
   assert.match(await page.locator("#notice").innerText(), /次数已用完/);
   assert.match(await (await send("介绍一下 WenJun 的论文")).innerText(), /SHAP/);
+  assert.match(await (await send("能给我他的邮箱吗？")).innerText(), /LinkedIn.*不公开/);
+  assert.match(await (await send("他的手机号呢？")).innerText(), /LinkedIn.*不公开/);
   const privateQuestion = await send("他的薪资和工作经历是什么？");
   const privateChoices = page.locator(".turn").nth((await page.locator(".turn").count()) - 1);
   assert.match(await privateQuestion.innerText(), /还没有为这个问题准备答案/);
