@@ -538,6 +538,12 @@ async function checkColdStart(browser) {
       node.id = "legacy";
     }, sample);
     assert.doesNotMatch(await page.locator("#legacy").innerHTML(), /mailto:|example.org/);
+    const chineseLink = await page.evaluate(() => {
+      const output = document.createElement("div");
+      window.renderMarkdown(output, "作品集：https://wenjun78.github.io/portfolio/。欢迎提问！");
+      return output.querySelector("a").href;
+    });
+    assert.equal(chineseLink, home, "Chinese punctuation must stay outside bare links");
     assert.equal(await page.evaluate(() => window.publicChatText("mAP@50")), "mAP@50");
     assert.deepEqual(errors, []);
   } finally {
