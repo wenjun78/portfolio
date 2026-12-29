@@ -6,7 +6,7 @@
 <!-- Ask Capy: the chat front end of the portfolio. Each question goes first to the live engine named
      in "ask-api" below (the ask_wj service), which allows this site's origin and nobody else's. Prepared answers cover outages and daily limits. No key or
      secret is in this folder. The policy lets the page load its own files and talk to that one address only. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://ask-wj-rs7s.vercel.app; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src https://ask-wj-rs7s.vercel.app; base-uri 'none'; form-action 'none'">
 <meta name="ask-api" content="https://ask-wj-rs7s.vercel.app">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="dark">
@@ -30,10 +30,11 @@
 <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fraunces-latin-italic.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ask.css?v=41cf78ff73">
+<link rel="stylesheet" href="ask.css?v=6ec603d41f">
 <link rel="stylesheet" href="chats.css?v=74e8c680dc">
 </head>
 <body class="is-landing">
+<audio id="capy-call" src="capy-call.mp3?v=272ab5990d" preload="none"></audio>
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
   <symbol id="capy-face" viewBox="0 0 36 26"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 8 Q10 1 18 7T34 6M2 15 Q10 8 18 14T34 13M2 22 Q10 15 18 21T34 20"/></g></symbol>
   <symbol id="icon-voice" viewBox="0 0 24 24">
@@ -55,7 +56,6 @@
     <span id="owner-name">Wen Jun</span>
   </a>
   <div class="bar-actions">
-    <button type="button" id="chats" aria-haspopup="dialog" aria-controls="chat-dialog" class="pill">Chats</button>
     <button type="button" class="pill" id="lang-toggle" hidden></button>
     <button type="button" class="pill pill-voice" id="voice-toggle" aria-pressed="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-voice"/></svg><span id="voice-label">Read aloud</span>
@@ -84,8 +84,9 @@
     <form class="composer" id="composer" autocomplete="off">
       <label class="visually-hidden" for="question" id="question-label">Your question</label>
       <textarea id="question" rows="1" maxlength="1000" placeholder="Ask a question"></textarea>
-      <button type="submit" id="ask">Ask</button>
       <button type="button" id="restart" hidden><span class="wide-only" id="restart-long">New conversation</span><span class="narrow-only" id="restart-short">New chat</span></button>
+      <button type="button" id="chats" aria-haspopup="dialog" aria-controls="chat-dialog">Chats</button>
+      <button type="submit" id="ask">Ask</button>
     </form>
     <p class="notice" id="notice" role="status" hidden></p>
     <p class="notice" id="voice-note" hidden></p>
@@ -120,10 +121,11 @@
 
 <script src="site.js?v=be09f21673"></script>
 <script src="md.js?v=d2f79131fa"></script>
-<script src="scene.js?v=ebdfa566c8"></script>
+<script src="swim.js?v=5bc98c08b4"></script>
+<script src="scene.js?v=22525d44a4"></script>
 <script src="prepared.js?v=4a163eff71"></script>
 <script src="questions.js?v=6c268fd3fe"></script>
 <script src="chats.js?v=378fdd48c2"></script>
-<script src="ask.js?v=cef10ea690"></script>
+<script src="ask.js?v=2a1b14a3ca"></script>
 </body>
 </html>

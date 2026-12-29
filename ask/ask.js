@@ -41,7 +41,7 @@
       restart: "New conversation", restartShort: "New chat", restartLabel: "Start a new conversation",
       switchTo: "中文", switchLabel: "切换到中文",
       voice: "Read aloud", voiceOn: "Answers will be read aloud.", voiceOff: "Reading aloud is off.",
-      voiceHello: "I'll read my answers aloud.",
+      voiceHello: "Hey, it’s Capy! I’ll read my answers aloud.",
       voiceNone: "This device has no voice to read with, so reading aloud is off.",
       portfolio: "Portfolio",
       brandLabel: function (name) { return name + ": back to the portfolio"; },
@@ -77,7 +77,7 @@
       restart: "新对话", restartShort: "新对话", restartLabel: "开始新对话",
       switchTo: "English", switchLabel: "Switch to English",
       voice: "朗读", voiceOn: "回答将会朗读。", voiceOff: "已关闭朗读。",
-      voiceHello: "我会把回答读给你听。",
+      voiceHello: "嗨，我是水豚！我来读给你听。",
       voiceNone: "这台设备没有可用的朗读语音，朗读已关闭。",
       portfolio: "作品集",
       brandLabel: function (name) { return name + "：返回作品集"; },
@@ -235,12 +235,12 @@
     showEngine();
   }
 
-  // On a phone the question box shares its row with two buttons once a conversation has started.
-  var narrow = window.matchMedia("(max-width: 560px), (min-width: 980px) and (max-width: 1160px)");
+  // Leave enough room for Chats and Ask on the same row as the text.
+  var narrow = window.matchMedia("(max-width: 600px), (min-width: 901px) and (max-width: 1280px)");
   function showPlaceholder() {
     var first = names().first;
-    var tight = narrow.matches && document.body.classList.contains("is-chatting");
-    input.placeholder = tight ? T.placeholderShort(first) : narrow.matches && lang === "en" ? "Ask a question" : T.placeholder(first);
+    var tight = narrow.matches && (lang === "zh" || document.body.classList.contains("is-chatting"));
+    input.placeholder = tight ? T.placeholderShort(first) : T.placeholder(first);
     resizeInput();
   }
   if (narrow.addEventListener) narrow.addEventListener("change", showPlaceholder);
@@ -286,6 +286,8 @@
     var watch = 0;
     var button = $("voice-toggle");
     var note = $("voice-note");
+    var call = $("capy-call");
+    var greetingTimer = 0;
 
     function plain(text) {
       return window.publicChatText(text)
@@ -310,17 +312,26 @@
       }
       return { parts: parts, rest: start };
     }
-    function pick(tag) {
-      var voices = synth.getVoices() || [];
-      var base = tag.slice(0, 2);
-      var exact = null;
-      var close = null;
-      voices.forEach(function (candidate) {
-        var code = String(candidate.lang || "").replace("_", "-").toLowerCase();
-        if (code === tag.toLowerCase() && (!exact || candidate.default)) exact = candidate;
-        else if (code.slice(0, 2) === base && (!close || candidate.default)) close = candidate;
+    // Web Speech exposes no timbre setting. Prefer lighter voices by name,
+    // and use extra pitch when only a generic or lower register is available.
+    var light = /\b(samantha|ava|allison|karen|moira|tessa|serena|zira|jenny|aria|michelle|emma|sonia|libby|hazel|female|ting[ -]?ting|mei[ -]?jia|huihui|yaoyao|xiaoxiao|xiaoyi|xiaoshuang|xiaomeng|xiaohan|hsiaochen)\b|google us english|普通话|晓晓|晓伊|慧慧|婷婷/i;
+    function tune(utterance) {
+      var zh = /[\u3400-\u9fff]/.test(utterance.text);
+      var target = zh ? "zh-CN" : "en-US";
+      var best = null, high = -1;
+      (synth.getVoices() || []).forEach(function (v) {
+        var code = String(v.lang || "").replace(/_/g, "-").toLowerCase();
+        if (zh ? !/^(zh|cmn)(-|$)/.test(code) || /-(hk|mo|yue)(-|$)/.test(code) : !/^en(-|$)/.test(code)) return;
+        var score = (light.test(v.name) ? 24 : 0) + (v.localService ? 8 : 0) +
+          (code === target.toLowerCase() || (zh && /-hans|-cn/.test(code)) ? 5 : 0) +
+          (/natural|premium|enhanced/i.test(v.name) ? 3 : 0) + (v.default ? 1 : 0);
+        if (score > high) { best = v; high = score; }
       });
-      return exact || close;
+      if (best) utterance.voice = best;
+      utterance.lang = best ? best.lang.replace(/_/g, "-") : target;
+      var lift = /[?!！？][”’"']?$/.test(utterance.text) ? .05 : 0;
+      utterance.pitch = (best && light.test(best.name) ? 1.24 : 1.43) + lift;
+      utterance.rate = zh ? 1.02 : 1.05;
     }
 
     function settle() {
@@ -345,20 +356,31 @@
       if (!heard) giveUp();
       else quiet();
     }
-    function say(text, silent) {
+    function say(text, silent, greeting) {
       text = silent ? text : plain(text);
       if (!text) return;
       var utterance = new window.SpeechSynthesisUtterance(text);
-      utterance.lang = /[\u3400-\u9fff]/.test(text) ? "zh-CN" : "en-US";
-      var chosen = pick(utterance.lang);
-      if (chosen) utterance.voice = chosen;
+      tune(utterance);
       if (silent) utterance.volume = 0;
       utterance.onstart = function () {
+        if (!live.includes(utterance)) return;
         lastSign = Date.now();
         if (!silent) heard = true;
+        if (!silent && scene.syllable) scene.syllable();
       };
-      utterance.onboundary = function () { lastSign = Date.now(); };
-      utterance.onend = utterance.onerror = function () { finish(utterance); };
+      utterance.onboundary = function () {
+        if (!live.includes(utterance)) return;
+        lastSign = Date.now();
+        if (!silent && scene.syllable) scene.syllable();
+      };
+      utterance.onerror = function () { finish(utterance); };
+      utterance.onend = function () {
+        // A single soft call signs off the opt-in greeting, never a reply.
+        if (greeting && on && heard && live.length === 1 && live[0] === utterance) {
+          call.play().catch(function () { /* Some devices restrict audio after speech. */ });
+        }
+        finish(utterance);
+      };
       live.push(utterance);
       lastSign = Date.now();
       if (!watch) watch = setInterval(patrol, 1000);
@@ -366,6 +388,8 @@
       if (live.length === 1) showEngine();
     }
     function quiet() {
+      clearTimeout(greetingTimer);
+      if (!call.paused) call.pause();
       spoken = 0;
       var had = live.length;
       live = [];
@@ -392,6 +416,7 @@
     }
 
     if (supported) {
+      synth.getVoices(); // Start asynchronous discovery before the first tap.
       button.addEventListener("click", function () {
         on = !on;
         keep("localStorage", "askwj_voice", on ? "on" : "");
@@ -404,8 +429,9 @@
           // only speak after a tap have had their tap.
           unlocked = true;
           heard = false;
-          say(T.voiceHello);
-          setTimeout(function () { if (on && !heard) giveUp(); }, 7000);
+          call.load();
+          say(T.voiceHello, false, true);
+          greetingTimer = setTimeout(function () { if (on && !heard) giveUp(); }, 7000);
         }
       });
       // A page that is left mid-sentence would otherwise keep talking.

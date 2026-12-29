@@ -30,7 +30,7 @@ at night, a question box, and answers about Wen Jun that arrive as they are writ
 
 ## Switching conversations
 
-The Chats button opens a list for this tab. New chat keeps the old conversation available.
+The Chats button beside Ask opens a list for this tab. New chat keeps the old conversation available.
 Each thread has its own draft, transcript and follow-up context in memory. On reload the page reads
 conversation IDs and public card choices from session storage. It requests live history for the
 selected conversation with the existing visitor ID. Custom text and drafts stay out of browser storage.
@@ -48,17 +48,21 @@ with the engine’s `app/static/` copies.
 ## The river
 
 Night Shift uses a single portrait for the landing page and the small avatar in each answer.
-A transparent canvas adds blinking, warm reflections and ripples. Fireflies drift independently,
-pulse together while Capy thinks and slow down when he speaks. The animation pauses when the
+The pose mesh in `swim.js` separates Capy from the riverbank, rolls his shoulders through the
+water and animates the head, jaw and ears. A Canvas renderer handles browsers without WebGL.
+The front layer adds blinking, fireflies, a falling drop and the wake. Capy leans in for a
+question and lifts his chin as the reply arrives. The same scene shrinks to an avatar in mobile
+chats. The animation pauses when the
 page is hidden or the portrait scrolls out of view. Visitors who prefer reduced motion see the
 still portrait. Keep the artwork and canvas coordinates aligned when changing the image.
 
 ## Reading aloud
 
-The page reads answers with the voices of the visitor's own device (nothing is sent anywhere for it).
-Switching it on says so out loud, so the visitor hears at once whether the device has a voice; a device that
-takes the words and stays silent gets the switch turned off again with a line saying why. Answers are read a
-sentence at a time, as they arrive.
+Read aloud uses the browser's Web Speech API. It favours lighter English and Mandarin voices and
+raises pitch further for generic voices. Available voices, audio processing and support for pitch
+vary by device. A short capybara call plays once after the opt-in greeting. The switch turns off
+with a notice if speech fails to start. Answers are read one sentence at a time as they arrive.
+Speech boundaries give the jaw extra movement when the browser supplies them.
 
 ## Files
 
@@ -70,7 +74,9 @@ sentence at a time, as they arrive.
 | `prepared.js` | Bilingual questions, prepared answers and suggested follow-ups |
 | `questions.js` | Shuffled starters and a collapsible follow-up list above the composer |
 | `night-shift.webp` | Capy’s portrait and chat avatar |
-| `scene.js` | Fireflies, blinking and reflections |
+| `scene.js` | Swim cycle, responses to chat and speech, fireflies, eyelids and water |
+| `swim.js` | Textured pose mesh with WebGL and Canvas renderers |
+| `capy-call.mp3` | Short greeting sound, loaded only when enabling speech |
 | `md.js` | Renders answers safely (a copy of `app/static/md.js` in `ask_wj`) |
 | `site.js` | The page's copy of the engine's page copy (written by `ask_wj/scripts/export_site.py`) |
 | `preview.jpg` | The picture shown when the link is shared |

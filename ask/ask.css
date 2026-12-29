@@ -156,15 +156,29 @@ a { color: inherit; }
   border: 0; outline: 0; background: none; font-size: 16px; line-height: 1.5; resize: none;
 }
 #question::placeholder { color: var(--mist); opacity: .85; }
-#ask, #restart {
+#ask, #restart, #chats {
   display: inline-flex; justify-content: center; align-items: center; gap: 12px; flex: none;
   height: 52px; border-radius: 30px; font-size: 16px; font-weight: 700; white-space: nowrap;
 }
 #ask { padding: 0 23px; border: 0; background: var(--firefly); color: var(--firefly-ink); }
 #ask:hover { background: #ffda95; }
 .is-busy #ask::after, .is-chatting #ask::after { display: none; }
-#restart { padding: 0 15px; border: 1px solid var(--line); background: none; color: var(--soft); font-size: 14px; }
-#restart:hover { border-color: var(--firefly); color: var(--firefly); }
+#restart, #chats { gap: 7px; font-size: 15px; }
+#restart { padding: 0 10px; border: 0; background: none; color: var(--soft); }
+#restart::before {
+  content: ""; width: 14px; height: 14px;
+  background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat,
+              linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+#restart:enabled:hover { color: var(--firefly); }
+#chats {
+  padding: 0 17px; border: 1px solid #c3a567; background: #fdc7730a; color: var(--firefly);
+}
+#chats::before {
+  content: ""; width: 19px; height: 19px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 3.5h11a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H10L4 22v-4.4a4 4 0 0 1-1.5-3.1v-7a4 4 0 0 1 4-4Zm.75 5.75h9.5m-9.5 3.5H14' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#chats:enabled:hover { border-color: var(--firefly); background: #fdc77324; }
 #question:disabled, #ask:disabled { opacity: .5; cursor: not-allowed; }
 .notice { margin: 10px 3px 0; color: var(--firefly); font-size: 14px; line-height: 1.45; }
 .notice button { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--paper); font-weight: 700; text-decoration: underline; }
@@ -319,10 +333,14 @@ a { color: inherit; }
   .dock { margin-top: 15px; }
   .starter { min-height: 42px; padding: 9px 0; }
 }
-@media (max-width: 1160px) {
+@media (max-width: 1440px) {
   .is-chatting .wide-only { display: none; }
   .is-chatting .narrow-only { display: inline; }
+}
+@media (max-width: 600px), (min-width: 901px) and (max-width: 1160px) {
   .is-chatting #ask, .is-chatting #restart { padding-inline: 12px; }
+  #chats { padding-inline: 12px; }
+  #restart { font-size: 14px; gap: 5px; }
 }
 @media (max-width: 900px), (max-aspect-ratio: 4/5) {
   :root { --edge: clamp(16px, 5vw, 36px); --bar: calc(66px + env(safe-area-inset-top)); }
@@ -341,11 +359,17 @@ a { color: inherit; }
   .dock { margin-top: 20px; }
   .start { margin-top: 12px; }
   .owner-tagline { margin-top: 16px; }
-  .is-chatting .scene { position: fixed; height: var(--bar); z-index: 20; background: var(--night); }
-  .is-chatting .river { width: calc(var(--bar) * 1.9); top: 64%; left: 40%; opacity: .45; }
-  .is-chatting .scene::after { background: linear-gradient(0deg, var(--night), transparent 80%); }
+  /* Keep the same animated portrait visible when the chat fills a phone. */
+  .is-chatting .scene {
+    position: fixed; z-index: 31; width: 40px; height: 40px; border-radius: 50%;
+    top: calc((var(--bar) + env(safe-area-inset-top)) / 2 - 20px); left: var(--edge);
+    outline: 1px solid var(--line);
+  }
+  .is-chatting .river { width: 140%; top: 53%; mask-image: none; }
+  .is-chatting .scene::after, .is-chatting .brand-mark { display: none; }
+  .is-chatting .brand { padding-left: 49px; min-height: 42px; }
   .is-chatting .column { min-height: 100dvh; padding-top: var(--bar); }
-  .is-chatting .bar { background: linear-gradient(90deg, var(--night), transparent 34%, var(--night) 60%); }
+  .is-chatting .bar { background: var(--night); }
   .is-chatting .dock { padding-top: 16px; }
   .turn { padding-top: 16px; }
 }
@@ -361,17 +385,21 @@ a { color: inherit; }
   .composer { padding: 6px; gap: 5px; }
   #question { padding-left: 10px; }
   .is-chatting #question { min-height: 42px; padding-block: 9px; }
-  #ask, #restart { height: 46px; gap: 8px; }
-  #ask { padding-inline: 18px; }
-  .is-chatting #ask, .is-chatting #restart { height: 42px; font-size: 14px; }
+  #ask, #restart, #chats { height: 46px; gap: 6px; }
+  #ask { padding-inline: 14px; }
+  .is-chatting #ask, .is-chatting #restart, .is-chatting #chats { height: 44px; font-size: 14px; }
   .is-chatting .dock { margin-inline: calc(-1 * var(--edge)); padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
-  .is-chatting .river { display: none; }
-  .is-chatting .scene::after { display: none; }
   .notice { font-size: 13px; }
   .q { font-size: 18px; }
   .a-body { font-size: 16px; }
   .fineprint, .rules { font-size: 12.5px; }
   .start .question-bar { margin-bottom: 2px; }
+}
+@media (max-width: 470px), (min-width: 901px) and (max-width: 1060px) {
+  .is-chatting .composer { flex-wrap: wrap; border-radius: 26px; }
+  .is-chatting #question { flex-basis: 100%; }
+  .is-chatting #restart { margin-right: auto; }
+  .is-chatting #ask { padding-inline: 20px; }
 }
 @media (max-width: 410px) {
   .bar-actions { gap: 11px; }
@@ -384,7 +412,9 @@ a { color: inherit; }
   .brand-mark, #portfolio-link::after { display: none; }
   .hero h1 { font-size: 34px; }
   .owner-tagline { font-size: 16px; margin-top: 12px; }
-  .is-chatting #ask, .is-chatting #restart { padding-inline: 10px; }
+  #ask::after { display: none; }
+  #chats { padding-inline: 10px; font-size: 14px; }
+  .is-chatting #restart { padding-inline: 8px; }
 }
 @media (max-height: 480px) {
   :root { --bar: 52px; }

@@ -346,6 +346,88 @@ async function checkChat(page) {
   console.log("Mixed history, topic change, Stop, partial streams, dropped requests, rate limits, daily quota and privacy passed");
 }
 
+async function checkSwimmer(browser) {
+  mode = "live";
+  const page = await browser.newPage({ viewport: { width: 1267, height: 621 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(6000);
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", serve);
+  await page.goto(chat);
+  await page.locator("#portrait").evaluate(img => img.decode());
+  // On the shoulder, well clear of the fireflies, eyelid and water.
+  const shoulder = () => page.screenshot({ clip: { x: 176, y: 355, width: 110, height: 82 } });
+  const still = await shoulder();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.waitForFunction(() => document.querySelectorAll(".river canvas:not([hidden])").length >= 2);
+  const start = await shoulder();
+  await page.waitForTimeout(450);
+  assert(!start.equals(await shoulder()), "Capy should swim, including his shoulders");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForFunction(() => document.querySelectorAll(".river canvas:not([hidden])").length === 1);
+  assert(still.equals(await shoulder()), "Reduced motion should restore the original still portrait");
+  await page.close();
+  console.log("Swimming and reduced motion passed");
+}
+
+async function checkControls(browser) {
+  const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers: "block" });
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", serve);
+  await page.addInitScript(() => {
+    window.readings = [];
+    window.chirps = 0;
+    HTMLAudioElement.prototype.play = async () => { window.chirps++; };
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, "speechSynthesis", { value: {
+      getVoices: () => window.voices || [],
+      speak(u) { window.readings.push(u); u.onstart(); },
+      cancel() {}, // Simulate a delayed onend after the visitor has already switched speech off.
+    } });
+  });
+  async function checkPosition(label) {
+    const chats = page.locator("#composer #chats");
+    assert(await chats.isVisible());
+    assert.equal(await chats.innerText(), label);
+    const box = await chats.boundingBox(), ask = await page.locator("#ask").boundingBox();
+    const gap = ask.x - box.x - box.width;
+    const { width, height } = page.viewportSize();
+    assert(box.x >= 0 && box.y >= 0 && box.y + box.height <= height && ask.x + ask.width <= width);
+    assert(Math.abs(box.y - ask.y) < 2 && gap >= 0 && gap <= 16, "Chats must sit beside Ask");
+  }
+  mode = "503"; // Prepared replies exercise speech in the selected language.
+  for (const [width, en, zh] of [
+    [375, ["Alex", "Samantha"], ["Li-mu", "Tingting"]],
+    [1440, ["Microsoft David", "Microsoft Zira"], ["Microsoft Kangkang", "Microsoft Huihui"]],
+  ]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    for (const [language, label, lang, names] of [["en", "Chats", "en-US", en], ["zh", "对话", "zh-CN", zh]]) {
+      await page.goto(chat + "?lang=" + language);
+      await page.evaluate(({ lang, names }) => {
+        window.voices = names.map((name, i) => ({ name, lang, default: i === 0, localService: true }));
+      }, { lang, names });
+      await checkPosition(label);
+      const voice = page.locator("#voice-toggle");
+      await voice.click();
+      await voice.click();
+      assert.equal(await page.evaluate(() => { readings.shift().onend(); return chirps; }), 0);
+      await voice.click();
+      assert.equal(await page.evaluate(() => { readings.shift().onend(); return chirps; }), 1);
+      await page.locator("#starters .starter").first().click();
+      await page.locator(".a-body:not([aria-busy])").waitFor();
+      await checkPosition(label);
+      const first = await page.evaluate(() => ({ name: readings[0].voice.name, pitch: readings[0].pitch }));
+      assert.equal(first.name, names[1]);
+      assert(first.pitch > 1 && first.pitch <= 2, "Capy should sound lighter than the default");
+      assert.equal(await page.evaluate(() => { readings.forEach(u => u.onend()); return chirps; }), 1);
+      await voice.click();
+      await page.locator("#restart").click();
+    }
+  }
+  await page.close();
+  console.log("Chats beside Ask, bilingual voice selection, pitch and opt-in chirp passed");
+}
+
 // Keep more than one server conversation, unlike the single-response fixtures above.
 async function checkMultipleChats(browser) {
   const page = await browser.newPage({
@@ -527,6 +609,8 @@ async function checkColdStart(browser) {
     await checkStarters(page, "exhausted", "en");
     await checkStarters(page, "exhausted", "zh");
     await checkChat(page);
+    await checkSwimmer(browser);
+    await checkControls(browser);
     await checkMultipleChats(browser);
     await checkColdStart(browser);
     // Cached settings and conversations can predate the removal of private addresses.
