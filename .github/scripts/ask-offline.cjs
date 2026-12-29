@@ -78,7 +78,7 @@ async function checkCards(page, language, chatting, previous = []) {
   await buttons.first().waitFor();
   const cards = await buttons.allTextContents();
   const asked = await page.locator(".q-text").allTextContents();
-  assert.equal(cards.length, chatting ? 3 : 6);
+  assert.equal(cards.length, 3);
   assert.equal(new Set(cards).size, cards.length, "duplicate cards");
   for (const text of cards) {
     assert.equal(/[\u4e00-\u9fff]/.test(text), language === "zh", text);
@@ -93,6 +93,12 @@ async function checkStarters(page, state, language) {
   const before = posts.length;
   mode = state;
   await page.goto(chat + "?lang=" + language, { waitUntil: "domcontentloaded" });
+  const portrait = page.locator("#scene #portrait");
+  await portrait.evaluate(image => image.decode());
+  assert.match(await portrait.getAttribute("src"), /^night-shift\.webp\?v=[a-f0-9]{10}$/);
+  assert.equal(await portrait.isVisible(), true);
+  assert.equal(await page.evaluate(() => window.AskScene.state().reduced), true);
+  assert.doesNotMatch(await page.locator("#disclosure").innerText(), /private preview|私人预览/i);
   if (state === "exhausted") {
     await page.locator("#notice").waitFor();
     assert.match(await page.locator("#notice").innerText(), language === "en" ? /used today’s live questions.*covers the API costs.*prepared answers/ : /次数已用完.*API.*预设回答/);
@@ -103,14 +109,17 @@ async function checkStarters(page, state, language) {
   await page.locator("#shuffle").click();
   await checkCards(page, language, false, original);
   assert.equal(posts.length, before, "shuffling must not send a question");
-  for (let index = 0; index < 6; index++) {
-    const question = await buttons.nth(index).textContent();
+  // Exercise every position twice. Each new conversation deals three fresh choices.
+  for (const index of [0, 1, 2, 0, 1, 2]) {
+    const shown = await buttons.allTextContents();
+    const question = shown[index];
     await buttons.nth(index).click();
     const body = page.locator('.turn .a-body:not([aria-busy])');
     await body.waitFor({ timeout: 1500 });
     const text = await body.innerText();
     if (state === "live") {
       assert.equal(text, "A live response.");
+      assert.equal(await page.locator(".turn[data-source]").count(), 0, "the live response must not be a prepared answer");
       assert.equal(posts.at(-1).message, question);
       assert.equal(posts.at(-1).lang, language);
     } else {
@@ -122,6 +131,7 @@ async function checkStarters(page, state, language) {
     await checkCards(page, language, true);
     await page.locator("#restart").click();
     assert.equal(await page.locator(".turn").count(), 0);
+    await checkCards(page, language, false, shown);
   }
   assert.equal(posts.length - before, state === "live" ? 6 : 0);
   console.log(language, state, "six starters verified with the expected number of API requests");

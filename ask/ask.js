@@ -4,7 +4,7 @@
    cover exhausted allowances and outages. The engine named in <meta name="ask-api"> (the ask_wj service)
    answers this site's origin only. No cookie crosses sites, so the page keeps its own visitor id: it sends
    X-Visitor: new on its first call, stores the id the engine replies with, and sends that from then on.
-   The engine sleeps when nobody has asked for a while; the page says so (and Capy shuts its eyes) rather
+   The engine sleeps when nobody has asked for a while; the page says so rather
    than leaving the visitor to wonder. */
 (function () {
   "use strict";
@@ -28,9 +28,13 @@
   var STRINGS = {
     en: {
       title: function (mascot, first) { return "Ask WJ | A portfolio you can interview"; },
-      headline: function (mascot, first) { return "Ask " + mascot + " about " + first + "."; },
-      scene: function (mascot) { return mascot + " the capybara in a moonlit river, with fireflies reflected in his glasses"; },
-      placeholder: function (first) { return "Ask Capy in English or Chinese"; },
+      headline: function (mascot, first) {
+        var name = el("span", "", first);
+        name.appendChild(el("i", "", "."));
+        return ["Ask ", el("em", "", mascot), " about ", name];
+      },
+      scene: function (mascot) { return mascot + " the capybara watching fireflies over the river at night"; },
+      placeholder: function (first) { return "Ask a question"; },
       placeholderShort: function (first) { return "Ask Capy"; },
       questionLabel: "Your question",
       ask: "Ask", stop: "Stop", askLabel: "Ask the question", stopLabel: "Stop the answer",
@@ -39,7 +43,7 @@
       voice: "Read aloud", voiceOn: "Answers will be read aloud.", voiceOff: "Reading aloud is off.",
       voiceHello: "I'll read my answers aloud.",
       voiceNone: "This device has no voice to read with, so reading aloud is off.",
-      portfolio: "Portfolio", explore: "Explore the portfolio",
+      portfolio: "Portfolio",
       brandLabel: function (name) { return name + ": back to the portfolio"; },
       waking: function (mascot) { return mascot + " is connecting…"; },
       wakingTurn: function (mascot) { return mascot + " is waking up…"; },
@@ -64,8 +68,8 @@
     },
     zh: {
       title: function (mascot, first) { return "向 " + mascot + " 了解 " + first; },
-      headline: function (mascot, first) { return "想了解 " + first + "？问问 " + mascot + "。"; },
-      scene: function (mascot) { return "水豚 " + mascot + " 泡在月光下的河里，眼镜映着萤火虫的微光"; },
+      headline: function (mascot, first) { return ["想了解 ", el("span", "", first), "？问问 ", el("em", "", mascot), "。"]; },
+      scene: function (mascot) { return "水豚 " + mascot + " 在夜色中的河里看着萤火虫"; },
       placeholder: function (first) { return "用中文或英文问问 Capy"; },
       placeholderShort: function (first) { return "问问 Capy"; },
       questionLabel: "你的问题",
@@ -75,7 +79,7 @@
       voice: "朗读", voiceOn: "回答将会朗读。", voiceOff: "已关闭朗读。",
       voiceHello: "我会把回答读给你听。",
       voiceNone: "这台设备没有可用的朗读语音，朗读已关闭。",
-      portfolio: "作品集", explore: "浏览作品集",
+      portfolio: "作品集",
       brandLabel: function (name) { return name + "：返回作品集"; },
       waking: function (mascot) { return mascot + " 正在连接…"; },
       wakingTurn: function (mascot) { return mascot + " 正在醒来…"; },
@@ -182,7 +186,7 @@
     var who = names();
     document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
     document.title = T.title(who.mascot, who.first);
-    $("headline").textContent = T.headline(who.mascot, who.first);
+    $("headline").replaceChildren(...T.headline(who.mascot, who.first));
     // The owner's introduction, in two parts: what Capy is (above the question box) and its limits (below).
     var intro = introParts(tr.intro || site.intro);
     $("lede").textContent = intro[0];
@@ -201,7 +205,6 @@
     $("disclosure").textContent = tr.disclosure || site.disclosure || "";
     $("question-label").textContent = T.questionLabel;
     $("portfolio-link").textContent = T.portfolio;
-    $("explore").textContent = T.explore;
     $("restart-long").textContent = T.restart;
     $("restart-short").textContent = T.restartShort;
     $("restart").setAttribute("aria-label", T.restartLabel);
@@ -324,7 +327,7 @@
       if (live.length) return;
       if (watch) clearInterval(watch);
       watch = 0;
-      showEngine(); // Capy stops nodding
+      showEngine();
     }
     function finish(utterance) {
       var at = live.indexOf(utterance);
@@ -360,7 +363,7 @@
       lastSign = Date.now();
       if (!watch) watch = setInterval(patrol, 1000);
       synth.speak(utterance);
-      if (live.length === 1) showEngine(); // Capy nods while it reads
+      if (live.length === 1) showEngine();
     }
     function quiet() {
       spoken = 0;
@@ -482,7 +485,7 @@
       notice.hidden = true;
     }
     if (pending) showWaiting(pending);
-    var mood = phase === "idle" && voice.speaking() ? "speaking" : phase; // Capy nods while it reads aloud
+    var mood = phase === "idle" && voice.speaking() ? "speaking" : phase;
     if (mood !== "speaking" && (engine === "waking" || engine === "down")) mood = "asleep";
     scene.mood(mood);
   }
@@ -556,15 +559,13 @@
   var controller = null;
 
   function capyMark() {
-    var NS = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "capy-mini");
-    svg.setAttribute("viewBox", "0 0 120 120");
-    svg.setAttribute("aria-hidden", "true");
-    var use = document.createElementNS(NS, "use");
-    use.setAttribute("href", "#capy-face");
-    svg.appendChild(use);
-    return svg;
+    var mark = el("span", "capy-mini");
+    mark.setAttribute("aria-hidden", "true");
+    var portrait = el("img");
+    portrait.alt = "";
+    portrait.src = $("portrait").src;
+    mark.appendChild(portrait);
+    return mark;
   }
 
   function nearBottom() {
@@ -592,6 +593,9 @@
   function setChatting(value) {
     document.body.classList.toggle("is-chatting", value);
     document.body.classList.toggle("is-landing", !value);
+    var fineprint = document.querySelector(".fineprint");
+    var footer = value ? $("dock") : $("main");
+    if (fineprint.parentNode !== footer) footer.appendChild(fineprint);
     $("restart").hidden = !value;
     showPlaceholder();
   }
@@ -874,7 +878,7 @@
     }
     controller = null;
     setBusy(false);
-    setPhase("idle"); // if the answer is still being read aloud, Capy nods until that ends
+    setPhase("idle");
     if (atEnd) scrollToEnd();
     if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
   }

@@ -170,6 +170,21 @@ window.AskPrepared = (function () {
 
   // These broader questions connect several projects without lengthening the offline menu.
   var expertise = [
+    follow("intro", "What does Wen Jun work on?",
+      "Wen Jun builds AI systems and studies how machine learning can help people make decisions. In [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/), he turns sales questions into database queries. In [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/), he uses sensor data to flag hard drives that may fail.",
+      "Wen Jun 主要做什么？",
+      "Wen Jun 开发 AI 系统，也研究如何用机器学习辅助决策。他开发的 [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) 能把销售问题转换成数据库查询。[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 则利用传感器数据，找出可能出现故障的硬盘。",
+      /\b(?:who is (?:lau )?wen\s*jun|tell me about (?:lau )?wen\s*jun|what does (?:he|wen\s*jun) do|expertise|speciali[sz]e|background|skills)\b|介绍一下\s*wen\s*jun|主要做什么|擅长什么|他是谁|文俊是谁/i),
+    follow("models", "Where has he used machine learning?",
+      "Wen Jun used machine learning to spot unusual transactions at Tycheverse and estimate hard drive failure risk in [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/). In [MOLOA](https://wenjun78.github.io/portfolio/moloa.html), he studied how a borrower’s first six months of repayments can change a mortgage risk estimate.",
+      "他在哪些项目中用过机器学习？",
+      "Wen Jun 在 Tycheverse 用机器学习识别异常交易，也在 [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 中预测硬盘故障风险。他还在 [MOLOA](https://wenjun78.github.io/portfolio/moloa.html) 中研究了如何用借款人前六个月的还款记录重新评估房贷风险。",
+      /\b(?:machine learning|ml|predictive model(?:s|ling|ing)?)\b|机器学习|機器學習|预测模型/i),
+    follow("research", "What questions has his research explored?",
+      "Which factors help a model predict a student’s cumulative GPA? Wen Jun compared 20 model configurations in his [study of student performance](https://doi.org/10.1007/s12564-026-10124-y). In [MOLOA](https://wenjun78.github.io/portfolio/moloa.html), he asked how mortgage risk changes once repayment history becomes available.",
+      "他的研究探讨了哪些问题？",
+      "哪些因素有助于预测学生的累计平均绩点？Wen Jun 在[学生学业表现研究](https://doi.org/10.1007/s12564-026-10124-y)中比较了 20 种模型配置。在 [MOLOA](https://wenjun78.github.io/portfolio/moloa.html) 中，他研究了如何利用还款记录更新房贷风险评估。",
+      /\bresearch(?:er|es)?\b|研究/i),
     follow("applied", "Which applied AI projects has Wen Jun built?",
       "Wen Jun builds tools that answer questions using company data. [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) turns sales questions into SQL and helps prepare a weekly briefing. At [Lenovo](https://wenjun78.github.io/portfolio/#lenovo), he built a search assistant that finds Jira and Confluence updates while respecting each user’s access permissions.",
       "Wen Jun 在应用 AI 方面做过什么？",
@@ -288,9 +303,9 @@ window.AskPrepared = (function () {
       "Capy，你的检索效果是怎么测的？",
       "在[离线关键词测试](https://wenjun78.github.io/portfolio/ask-wj.html)中，220 道英文题和 10 道中文题的目标资料都排在前三。这项测试衡量检索效果，回答准确率还需要单独评估。"),
     follow("capy", "Capy, what does your dashboard show?",
-      "Wen Jun can review each question, the notes I retrieved and the prompt version I used. Those details help him spot when my search missed a relevant passage.",
+      "On the live site, Wen Jun can review each question, the notes I retrieved and the prompt version I used. Those details help him spot when my search missed a relevant passage.",
       "Capy，你的管理看板会显示什么？",
-      "Wen Jun 能看到每次提问、我检索到的资料和使用的提示词版本。这些记录能帮助他判断我有没有漏掉关键资料。"),
+      "在正式网站上，Wen Jun 能看到每次提问、我检索到的资料和使用的提示词版本。这些记录能帮助他判断我有没有漏掉关键资料。"),
   ]);
 
   function normal(text) {
@@ -329,6 +344,7 @@ window.AskPrepared = (function () {
     if (/\b(?:salary|pay|age|family|personal|medical history|health|home address|street address|phone|e[ -]?mail|private)\b|年龄|薪资|工资|家人|住址|电话|電話|邮箱|郵箱|電郵|电邮|隐私/i.test(text)) return null;
     var matches = topics.filter(function (topic) { return topic.match.test(text); });
     var fields = expertise.filter(function (topic) { return topic.match.test(text); });
+    if (fields.length > 1 && matches.every(general)) fields = [fields[fields.length - 1]];
     if (fields.length && matches.every(general)) {
       return fields.length === 1 ? fields[0][lang] : null;
     }
@@ -360,6 +376,9 @@ window.AskPrepared = (function () {
 
   // After a topic runs out, bridge to a related part of the portfolio.
   var nearby = {
+    intro: ["applied", "science", "research", "models"],
+    research: ["paper", "moloa", "models"],
+    models: ["moloa", "tycheverse", "driveguard", "paper"],
     applied: ["evaluation", "rag", "capy"],
     science: ["tycheverse", "driveguard", "paper"],
     work: ["rag", "engineering", "leadership"],
@@ -410,6 +429,9 @@ window.AskPrepared = (function () {
     // Shuffle away the previous set first. On the landing page give each subject one slot.
     var fresh = pool.filter(function (card) { return !seen.has(card); });
     if (!focus) {
+      // Lead each new hand with a question about Wen Jun's areas of work.
+      const overview = fresh.find(card => expertise.includes(card));
+      if (overview) take(overview);
       fresh.forEach(function (card) {
         if (result.length < Math.ceil(count / 2) && card !== contact && topics.includes(card)) take(card);
       });

@@ -9,6 +9,7 @@ window.questionCards = function (render) {
   var bank = window.AskPrepared;
   var language;
   var defaults = [];
+  var starterCount = Number(starters.dataset.count) || 6;
 
   function draw(shuffle) {
     var history = Array.from($("transcript").querySelectorAll(".q-text"), function (q) { return q.textContent; });
@@ -16,8 +17,8 @@ window.questionCards = function (render) {
     var list = chatting ? followups : starters;
     var previous = shuffle ? Array.from(list.children, function (li) { return li.textContent; }) : [];
     var questions = bank && bank.suggest
-      ? bank.suggest(language, chatting ? 3 : 6, history, previous)
-      : defaults;
+      ? bank.suggest(language, chatting ? 3 : starterCount, history, previous)
+      : defaults.slice(0, chatting ? 3 : starterCount);
     // Even a visitor who has tried the whole bank can revisit it without resetting the chat.
     if (chatting && questions.length < 3 && bank && bank.suggest) {
       questions = bank.suggest(language, 3, history.slice(-12), previous);

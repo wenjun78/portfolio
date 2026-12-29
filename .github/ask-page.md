@@ -24,7 +24,7 @@ at night, a question box, and answers about Wen Jun that arrive as they are writ
   page sends no rating; the engine refuses one sent to it anyway. A visitor cannot know whether an answer
   about Wen Jun is right, so that is his to say, in the engine's dashboard. Do not add a public vote here.
 - **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
-  script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
+  script or style, no third-party requests (the three typefaces are in `ask/fonts/`, with their licences).
 - **Cold starts** can delay a live answer. The page uses local copy from `site.js` while the engine
   connects. Stop cancels the pending question. No scheduled wake-up calls are required.
 
@@ -39,7 +39,7 @@ Switching never submits a question or resets the visitor’s daily allowance. Ke
 
 ## Suggested questions
 
-The page draws six starters from the bilingual question bank. After a question, it uses the visible
+The page draws three starters from the bilingual question bank, including a question about Wen Jun’s expertise. After a question, it uses the visible
 conversation to suggest three related questions. Shuffling, changing language and restoring a chat
 do not send questions. Only a click on a question or a form submission starts a turn. The suggestions
 do not create their own record of a visitor’s questions. Keep `questions.js` and `prepared.js` in sync
@@ -47,16 +47,11 @@ with the engine’s `app/static/` copies.
 
 ## The river
 
-`scene.js` draws the scene on two canvases. The fireflies are the page's progress indicator: each is an
-oscillator with its own pace, coupled to the others the way Kuramoto's model couples oscillators. Left alone
-they blink out of step; while Capy thinks, the coupling rises and the whole tree flashes together within a
-second or two; while the answer arrives they pulse slowly; then they drift apart again. While the engine is
-waking they are dim and Capy's eyes are shut. Synchronous fireflies are a real sight on Malaysia's mangrove
-rivers. With "reduce motion" set, the scene is a still picture for each state.
-
-Capy wears dark frames that catch the light from the fireflies. His eyes move as he thinks,
-and his mouth moves as the reply arrives. The river reflects the same animated pose. The smaller
-SVG appears on the profile and in the chat.
+Night Shift uses a single portrait for the landing page and the small avatar in each answer.
+A transparent canvas adds blinking, warm reflections and ripples. Fireflies drift independently,
+pulse together while Capy thinks and slow down when he speaks. The animation pauses when the
+page is hidden or the portrait scrolls out of view. Visitors who prefer reduced motion see the
+still portrait. Keep the artwork and canvas coordinates aligned when changing the image.
 
 ## Reading aloud
 
@@ -70,11 +65,12 @@ sentence at a time, as they arrive.
 | File | What it is |
 | --- | --- |
 | `index.html` | The page, its policy and the engine's address |
-| `ask.css` | Layout: the river beside the chat from 980px, a band above it below that |
+| `ask.css` | Responsive layout with the river above the chat on narrow or tall screens |
 | `ask.js` | The chat: languages, the visitor id, waking the engine, streaming, reading aloud |
 | `prepared.js` | Bilingual questions, prepared answers and suggested follow-ups |
 | `questions.js` | Shuffled starters and a collapsible follow-up list above the composer |
-| `scene.js` | The river, Capy and the fireflies |
+| `night-shift.webp` | Capy’s portrait and chat avatar |
+| `scene.js` | Fireflies, blinking and reflections |
 | `md.js` | Renders answers safely (a copy of `app/static/md.js` in `ask_wj`) |
 | `site.js` | The page's copy of the engine's page copy (written by `ask_wj/scripts/export_site.py`) |
 | `preview.jpg` | The picture shown when the link is shared |

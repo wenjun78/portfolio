@@ -240,7 +240,8 @@ async function checkPage(engine) {
     // this commit's when it carries this commit's script and names this commit's engine.
     const version = (read("index.html").match(/ask\.js\?v=([0-9a-f]+)/) || [])[1];
     const names = (read("index.html").match(/<meta name="ask-api" content="[^"]+">/) || [])[0];
-    const current = (text) => text.includes("ask.js?v=" + version) && text.includes(names);
+    const portrait = read("index.html").match(/night-shift\.webp\?v=[a-f0-9]{10}/)[0];
+    const current = (text) => text.includes("ask.js?v=" + version) && text.includes(names) && text.includes(portrait);
     let served = "";
     for (let attempt = 0; attempt < 60; attempt++) {
       errors.length = 0; // a page that Pages has not published yet is a 404, and not this page's fault
@@ -256,7 +257,12 @@ async function checkPage(engine) {
     assert.equal((home.match(/href="ask\/"/g) || []).length, 2, "both published Ask links should open Pages");
     assert(!home.includes("ask-wj.onrender.com"), "a homepage link still uses Render");
     assert.equal(await page.locator("#headline").textContent(), "Ask Capy about Wen Jun.");
-    assert.equal(await page.locator("#starters .starter").count(), 6);
+    assert.equal(await page.locator("#starters .starter:visible").count(), 3);
+    const image = page.locator("#scene #portrait");
+    await image.evaluate(node => node.decode());
+    assert.equal(await image.getAttribute("src"), portrait);
+    assert.equal(await image.isVisible(), true);
+    assert.doesNotMatch(await page.locator("#disclosure").innerText(), /private preview|私人预览/i);
 
     await until("!!localStorage.getItem('askwj_visitor')", 200000, "the engine to answer the page");
     assert.match((await page.evaluate("localStorage.getItem('askwj_visitor')")) || "", /^[0-9a-f]{32}$/, "the page did not get a visitor id");
@@ -278,13 +284,15 @@ async function checkPage(engine) {
         });
       });
       for (const language of ["en", "zh"]) {
-        for (let index = 0; index < 6; index++) {
+        // Each reset reshuffles the three positions. Test each twice per language.
+        for (const index of [0, 1, 2, 0, 1, 2]) {
           const starter = page.locator("#starters .starter").nth(index);
           const question = await starter.textContent();
           await starter.click();
           const answer = page.locator(".turn .a-body:not([aria-busy])");
           await answer.waitFor({ timeout: 5000 });
           assert.equal(await answer.innerText(), "Simulated reply");
+          assert.equal(await page.locator(".turn[data-source]").count(), 0);
           assert.equal(attempts.at(-1).message, question);
           assert.equal(attempts.at(-1).lang, language);
           assert.equal(await page.locator("#followups .starter:visible").count(), 3);

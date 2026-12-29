@@ -10,7 +10,7 @@
 <meta name="ask-api" content="https://ask-wj-rs7s.vercel.app">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#07110d">
+<meta name="theme-color" content="#031b1d">
 <title>Ask WJ | A portfolio you can interview</title>
 <meta name="description" content="Ask Capy about Wen Jun’s work in applied AI and data science, from machine learning research to the AI systems he builds.">
 <link rel="canonical" href="https://wenjun78.github.io/portfolio/ask/">
@@ -21,65 +21,37 @@
 <meta property="og:image" content="https://wenjun78.github.io/portfolio/ask/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Capy the capybara in a moonlit river, with fireflies reflected in his glasses beside the words Ask Capy about Wen Jun">
+<meta property="og:image:alt" content="Capy the capybara watching fireflies over the river at night beside the words Ask Capy about Wen Jun">
 <meta name="twitter:title" content="Ask WJ | A portfolio you can interview">
 <meta name="twitter:description" content="Ask Capy about Wen Jun’s work in applied AI and data science, from machine learning research to the AI systems he builds.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="capy.svg?v=61518941c6">
+<link rel="icon" type="image/svg+xml" href="capy.svg?v=436cb3b9dd">
 <link rel="preconnect" href="https://ask-wj-rs7s.vercel.app" crossorigin>
 <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ask.css?v=7d5c5bcfb1">
+<link rel="preload" href="fonts/fraunces-latin-italic.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="ask.css?v=41cf78ff73">
 <link rel="stylesheet" href="chats.css?v=74e8c680dc">
 </head>
 <body class="is-landing">
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-  <symbol id="capy-face" viewBox="0 0 120 120">
-    <g class="capy-head" stroke-linecap="round" stroke-linejoin="round">
-      <g fill="#995f35" stroke="#e7b675" stroke-width="2">
-        <ellipse cx="23" cy="25" rx="9" ry="10" transform="rotate(-23 23 25)"/>
-        <ellipse cx="97" cy="25" rx="9" ry="10" transform="rotate(23 97 25)"/>
-      </g>
-      <g fill="#4f3020">
-        <ellipse cx="23" cy="25" rx="5" ry="6"/><ellipse cx="97" cy="25" rx="5" ry="6"/>
-      </g>
-      <path fill="#b87941" d="M14 76Q13 56 18 42Q24 22 48 20L44 16Q52 15 58 18L56 13Q64 14 69 20Q94 21 102 40Q107 52 106 76Q105 109 80 110H40Q15 109 14 76Z"/>
-      <path fill="#d59658" d="M15 63Q12 23 48 20L44 16Q52 15 58 18L56 13Q64 14 69 20Q104 21 105 60Q97 86 60 85Q20 86 15 63Z"/>
-      <path stroke="#724325" stroke-width="2.4" fill="none" d="M26 32Q32 28 39 29M80 30Q88 29 94 32"/>
-      <path fill="#995c36" d="M29 92Q29 57 60 57T91 92Q91 107 60 107T29 92"/>
-      <path fill="#402920" d="M39 73Q38 65 44 64Q60 61 76 64Q82 65 81 73Q80 79 72 80Q60 82 48 80Q40 79 39 73Z"/>
-      <g fill="#1f1711">
-        <ellipse cx="49" cy="72" rx="3.5" ry="2.7"/><ellipse cx="71" cy="72" rx="3.5" ry="2.7"/>
-      </g>
-      <path stroke="#302019" fill="none" stroke-width="3.6" d="M51 89Q62 92 72 86"/>
-      <g stroke="#192926" stroke-width="5" fill="#d8b976">
-        <path fill="none" d="M53 43Q60 39 67 43"/>
-        <path d="M18 41Q18 38 22 38Q37 36 52 39Q56 40 55 44L53 53Q52 61 42 61H30Q21 61 20 53Z"/>
-        <path d="M102 41Q102 38 98 38Q83 36 68 39Q64 40 65 44L67 53Q68 61 78 61H90Q99 61 100 53Z"/>
-      </g>
-      <g class="capy-eyes" fill="#241d16">
-        <circle cx="37" cy="50" r="4.5"/><circle cx="83" cy="50" r="4.5"/>
-        <path stroke="#241d16" stroke-width="2.4" d="M31 47H42M78 47H89"/>
-      </g>
-      <g class="capy-glint" fill="#f6ffbd">
-        <circle cx="26" cy="44" r="2.2"/><circle cx="94" cy="44" r="2.2"/>
-      </g>
-    </g>
-  </symbol>
+  <symbol id="capy-face" viewBox="0 0 36 26"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 8 Q10 1 18 7T34 6M2 15 Q10 8 18 14T34 13M2 22 Q10 15 18 21T34 20"/></g></symbol>
   <symbol id="icon-voice" viewBox="0 0 24 24">
     <path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5H4z" fill="currentColor"/>
     <path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.9 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
   </symbol>
 </svg>
 
-<div class="scene" id="scene" role="img" aria-label="Capy the capybara in a moonlit river, with fireflies reflected in his glasses">
-  <canvas id="scene-back"></canvas>
-  <canvas id="scene-front"></canvas>
+<div class="scene" id="scene" role="img" aria-label="Capy the capybara watching fireflies over the river at night">
+  <div class="river">
+    <img id="portrait" src="night-shift.webp?v=d97616f485" alt="" width="621" height="621" fetchpriority="high">
+    <canvas id="scene-front" width="621" height="621"></canvas>
+  </div>
 </div>
 
 <header class="bar">
   <a class="brand" href="../" id="brand">
-    <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true"><use href="#capy-face"/></svg>
+    <svg class="brand-mark" viewBox="0 0 36 26" aria-hidden="true"><use href="#capy-face"/></svg>
     <span id="owner-name">Wen Jun</span>
   </a>
   <div class="bar-actions">
@@ -94,7 +66,7 @@
 
 <main class="column" id="main">
   <section class="hero" id="welcome">
-    <h1 id="headline">Ask Capy about Wen Jun.</h1>
+    <h1 id="headline">Ask <em>Capy</em> about <span>Wen Jun<i>.</i></span></h1>
     <p class="owner-tagline" id="owner-tagline">He builds AI. I take the follow-ups.</p>
     <p class="lede" id="lede">I’m Capy, the one in the river. Ask me about Wen Jun’s AI systems, his machine learning research, or the data behind both.</p>
   </section>
@@ -111,16 +83,12 @@
     </section>
     <form class="composer" id="composer" autocomplete="off">
       <label class="visually-hidden" for="question" id="question-label">Your question</label>
-      <textarea id="question" rows="1" maxlength="1000" placeholder="Ask Capy in English or Chinese"></textarea>
+      <textarea id="question" rows="1" maxlength="1000" placeholder="Ask a question"></textarea>
       <button type="submit" id="ask">Ask</button>
       <button type="button" id="restart" hidden><span class="wide-only" id="restart-long">New conversation</span><span class="narrow-only" id="restart-short">New chat</span></button>
     </form>
     <p class="notice" id="notice" role="status" hidden></p>
     <p class="notice" id="voice-note" hidden></p>
-    <p class="fineprint">
-      <span class="landing-or-wide" id="disclosure">Questions are logged so the answers can be improved. Please don't share sensitive details.</span>
-      <span class="reach" id="owner-links"></span>
-    </p>
   </div>
 
   <section class="start" id="start" aria-labelledby="starters-label">
@@ -128,10 +96,13 @@
       <h2 id="starters-label">Try a question</h2>
       <button class="shuffle" id="shuffle" type="button"><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c1.8 0 2.8-1.3 4-3m4-5c1-1.4 2-2 3-2h3m-3-3 3 3-3 3"/></svg><span>Shuffle</span></button>
     </div>
-    <ul class="starters" id="starters" aria-live="polite" aria-relevant="additions"></ul>
+    <ul class="starters" id="starters" data-count="3" aria-live="polite" aria-relevant="additions"></ul>
     <p class="rules" id="rules">I answer in English and Chinese. His personal details stay private.</p>
-    <p class="ways"><a class="cta" href="../" id="explore">Explore the portfolio</a></p>
   </section>
+  <p class="fineprint">
+    <span class="landing-or-wide" id="disclosure">Questions are logged so the answers can be improved. Please don't share sensitive details.</span>
+    <span class="reach" id="owner-links"></span>
+  </p>
 </main>
 
 <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
@@ -149,10 +120,10 @@
 
 <script src="site.js?v=be09f21673"></script>
 <script src="md.js?v=9e6c5047a9"></script>
-<script src="scene.js?v=430faac3f3"></script>
-<script src="prepared.js?v=57c749d1eb"></script>
-<script src="questions.js?v=84f3134edd"></script>
+<script src="scene.js?v=ebdfa566c8"></script>
+<script src="prepared.js?v=4a163eff71"></script>
+<script src="questions.js?v=6c268fd3fe"></script>
 <script src="chats.js?v=378fdd48c2"></script>
-<script src="ask.js?v=2261c527eb"></script>
+<script src="ask.js?v=cef10ea690"></script>
 </body>
 </html>
