@@ -164,11 +164,25 @@ window.AskPrepared = (function () {
 
   // Each follow-up names its subject so it works even after a local answer the server never saw.
   // Keep the full offline menu to one overview per topic.
-  function follow(id, en, answer, zh, translation) {
-    return { id: id, en: { question: en, answer: answer }, zh: { question: zh, answer: translation } };
+  function follow(id, en, answer, zh, translation, match) {
+    return { id: id, match: match, en: { question: en, answer: answer }, zh: { question: zh, answer: translation } };
   }
 
-  var cards = topics.concat([
+  // These broader questions connect several projects without lengthening the offline menu.
+  var expertise = [
+    follow("applied", "Which applied AI projects has Wen Jun built?",
+      "Wen Jun builds tools that answer questions using company data. [BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) turns sales questions into SQL and helps prepare a weekly briefing. At [Lenovo](https://wenjun78.github.io/portfolio/#lenovo), he built a search assistant that finds Jira and Confluence updates while respecting each user’s access permissions.",
+      "Wen Jun 在应用 AI 方面做过什么？",
+      "Wen Jun 用 AI 帮助团队查询业务数据。[BI Copilot](https://wenjun78.github.io/portfolio/bicopilot/) 把销售问题转成 SQL，还能协助生成销售周报。在[联想](https://wenjun78.github.io/portfolio/#lenovo)，他开发了检索助手，让用户查找权限范围内的 Jira 和 Confluence 更新。",
+      /\bapplied[ -](?:ai|artificial intelligence)\b|[应應]用\s*(?:AI|人工智能)|(?:AI|人工智能)\s*[应應]用/i),
+    follow("science", "What data science work has Wen Jun done?",
+      "Wen Jun uses experiments and predictive models to guide decisions. At [Tycheverse](https://wenjun78.github.io/portfolio/#tycheverse), A/B tests showed that targeting campaigns by purchase history raised conversion by 7 percentage points. In [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/), he used sensor readings to rank hard drives by their risk of failure within 30 days.",
+      "Wen Jun 做过哪些数据科学项目？",
+      "Wen Jun 通过实验和预测模型帮助团队做决策。在 [Tycheverse](https://wenjun78.github.io/portfolio/#tycheverse)，A/B 测试显示，根据用户的购买记录推送营销信息，使转化率提高了 7 个百分点。在 [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 项目中，他用传感器读数预测硬盘在未来 30 天内发生故障的风险，并按风险高低排序。",
+      /\bdata[ -]scien(?:ce|tists?)\b|数据科学|數據科學/i),
+  ];
+
+  var cards = topics.concat(expertise, [
     follow("work", "How does Lenovo’s SQL assistant limit access?",
       "At [Lenovo](https://wenjun78.github.io/portfolio/#lenovo), the assistant checks regional permissions and masks restricted fields. It also limits SQL to read-only operations and approved joins.",
       "联想的 SQL 助手如何控制数据访问？",
@@ -306,10 +320,18 @@ window.AskPrepared = (function () {
     return contact[/[\u4e00-\u9fff]/.test(text) ? "zh" : lang];
   }
 
+  function general(topic) {
+    return topic.id === "work" || topic.id === "projects" || topic.id === "capy";
+  }
+
   // A loose match is only a labelled suggestion after live help fails, never a substitute for a live question.
   function related(text, lang) {
     if (/\b(?:salary|pay|age|family|personal|medical history|health|home address|street address|phone|e[ -]?mail|private)\b|年龄|薪资|工资|家人|住址|电话|電話|邮箱|郵箱|電郵|电邮|隐私/i.test(text)) return null;
     var matches = topics.filter(function (topic) { return topic.match.test(text); });
+    var fields = expertise.filter(function (topic) { return topic.match.test(text); });
+    if (fields.length && matches.every(general)) {
+      return fields.length === 1 ? fields[0][lang] : null;
+    }
     if (matches.length > 1) matches = matches.filter(function (topic) { return topic.id !== "work"; });
     return matches.length === 1 ? matches[0][lang] : null;
   }
@@ -321,6 +343,10 @@ window.AskPrepared = (function () {
     });
   function subject(text, previous) {
     var named = priority.find(function (topic) { return topic.match.test(text); });
+    if (!named || general(named)) {
+      var field = expertise.find(function (topic) { return topic.match.test(text); });
+      if (field) return field.id;
+    }
     if (named) return named.id;
     if (previous && /\b(?:it|its|these|that|those|they|them|one)\b|这个|那个|它|其中/i.test(text)) return previous;
     if (/\b(?:databricks|data migrations?|pipelines?|pyspark|etl)\b|数据迁移|数据质量/i.test(text)) return "engineering";
@@ -334,6 +360,8 @@ window.AskPrepared = (function () {
 
   // After a topic runs out, bridge to a related part of the portfolio.
   var nearby = {
+    applied: ["evaluation", "rag", "capy"],
+    science: ["tycheverse", "driveguard", "paper"],
     work: ["rag", "engineering", "leadership"],
     rag: ["capy", "evaluation", "work"],
     engineering: ["work", "driveguard", "tycheverse"],

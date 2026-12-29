@@ -126,7 +126,8 @@
   // ?src=acme-application tags a link so the owner can see which one was opened.
   var src = (params.get("src") || kept("sessionStorage", "askwj_src")).slice(0, 64);
   keep("sessionStorage", "askwj_src", src);
-  var conversationId = kept("sessionStorage", "askwj_conversation");
+  var chats = window.chatSwitcher("askwj", switchChat);
+  var thread = chats.current;
 
   var ID = /^[0-9a-f]{32}$/;
   var visitor = kept("localStorage", "askwj_visitor");
@@ -189,8 +190,13 @@
     $("rules").hidden = !intro[1];
     $("scene").setAttribute("aria-label", T.scene(who.mascot));
     $("owner-name").textContent = who.first;
-    $("owner-full").textContent = who.first;
-    $("owner-tagline").textContent = tr.tagline || site.tagline || "";
+    chats.translate(lang);
+    var tagline = $("owner-tagline");
+    tagline.replaceChildren();
+    (tr.tagline || site.tagline || "").split(/(?<=\.)\s+/).forEach(function (phrase, i) {
+      if (i) tagline.append(" ");
+      tagline.appendChild(el("span", "", phrase));
+    });
     $("brand").setAttribute("aria-label", T.brandLabel(who.first));
     $("disclosure").textContent = tr.disclosure || site.disclosure || "";
     $("question-label").textContent = T.questionLabel;
@@ -528,7 +534,6 @@
       .catch(function () {});
   }
 
-  var historyLoaded = false;
   var session = null; // settles once the engine is awake and knows this visitor
   function connect() {
     return wake()
@@ -536,7 +541,7 @@
         applySite(data);
         return visit();
       })
-      .then(function () { return historyLoaded ? null : restoreHistory(); });
+      .then(function () { return thread.loaded ? null : restoreHistory(); });
   }
   function reconnect() {
     if (engine === "down") setEngine("waking");
@@ -572,6 +577,7 @@
   function setBusy(value) {
     busy = value;
     $("restart").disabled = value;
+    $("chats").disabled = value;
     document.querySelectorAll(".starter").forEach(function (button) { button.disabled = value; });
     document.body.classList.toggle("is-busy", value);
     askButton.textContent = value ? T.stop : T.ask;
@@ -630,10 +636,6 @@
 
   // Remember public starter choices only, never custom visitor text or live answers.
   // "after" anchors a local turn to the last live turn when the transcript is restored.
-  var lastLiveId = "";
-  var localTurns = [];
-  var lastPrepared = null;
-
   function paintPrepared(view, item, related) {
     view.turn.dataset.source = related ? "related" : "prepared";
     view.body.classList.remove("is-error");
@@ -641,42 +643,32 @@
     view.body.removeAttribute("aria-busy");
     view.note.textContent = related ? T.related : T.prepared;
     view.note.hidden = false;
-    lastPrepared = item;
+    thread.lastPrepared = item;
   }
 
   function rememberPrepared(item, after) {
-    localTurns.push({ question: item.question, after: after });
-    localTurns = localTurns.slice(-40);
-    keep("sessionStorage", "askwj_prepared", JSON.stringify(localTurns));
+    thread.local.push({ question: item.question, after: after });
+    thread.local = thread.local.slice(-40);
+    chats.save();
   }
 
   function restorePrepared() {
-    var stored;
-    try { stored = JSON.parse(kept("sessionStorage", "askwj_prepared")); } catch (e) { return; }
-    if (!prepared || !Array.isArray(stored)) return;
-    stored.slice(-40).forEach(function (entry) {
-      var item = entry && typeof entry.question === "string" && prepared.exact(entry.question);
-      if (!item || (entry.after && (!conversationId || !ID.test(entry.after)))) return;
+    thread.local.forEach(function (entry) {
+      var item = prepared.exact(entry.question);
       var view = buildTurn(item.question);
-      view.turn.dataset.after = entry.after || "";
+      view.turn.dataset.after = entry.after;
       paintPrepared(view, item, false);
-      localTurns.push({ question: item.question, after: entry.after || "" });
     });
-    if (localTurns.length) {
-      setChatting(true);
-      cards.update();
-      scrollToEnd();
-    }
   }
 
   // The server has no record of a prepared turn. Give the next live question just
   // enough context to resolve "which one?" without sending a second chat request.
   function withContext(question, limit) {
-    if (!lastPrepared || prepared.exact(question) || prepared.contactReply(question, lang)) return question;
+    if (!thread.lastPrepared || prepared.exact(question) || prepared.contactReply(question, lang)) return question;
     var other = prepared.related(question, lang);
-    if (other && other !== lastPrepared) return question;
-    var subject = lastPrepared.question;
-    var summary = lastPrepared.answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    if (other && other !== thread.lastPrepared) return question;
+    var subject = thread.lastPrepared.question;
+    var summary = thread.lastPrepared.answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
     var prefix = lang === "zh" ? "\n\n上一条预设问答：" : "\n\nPrevious portfolio topic: ";
     var short = question + prefix + subject;
     var full = short + " " + summary;
@@ -686,13 +678,16 @@
   }
 
   function offerPrepared(view, question, reason) {
-    var exact = prepared.exact(question) || prepared.contactReply(question, lang, lastPrepared);
+    var exact = prepared.exact(question) || prepared.contactReply(question, lang, thread.lastPrepared);
     // When the daily allowance is spent, never pass a topical guess off as the answer.
     var item = exact || (!limited() && prepared.related(question, lang));
     var explanation = limited() ? T.errors[limitCode] : reason || T.unreachable;
     if (item) {
       paintPrepared(view, item, !exact);
-      if (exact) rememberPrepared(exact, lastLiveId);
+      if (exact) {
+        view.turn.dataset.after = thread.lastLiveId;
+        rememberPrepared(exact, thread.lastLiveId);
+      }
       statusLine.textContent = explanation + " " + view.note.textContent;
       voice.hear(statusLine.textContent + " " + item.answer, true);
     } else {
@@ -768,8 +763,9 @@
 
     function handle(event, data) {
       if (event === "meta") {
-        conversationId = data.conversation_id;
-        keep("sessionStorage", "askwj_conversation", conversationId);
+        thread.id = data.conversation_id;
+        thread.loaded = true;
+        chats.save();
         remember(data.visitor);
         noteLimit(data);
       } else if (event === "delta") {
@@ -781,8 +777,8 @@
         if (!frame) frame = requestAnimationFrame(paint);
       } else if (event === "done") {
         finished = true;
-        lastLiveId = data.turn_id || "";
-        lastPrepared = null;
+        thread.lastLiveId = data.turn_id || "";
+        thread.lastPrepared = null;
       } else if (event === "error") {
         failed = true;
         if (frame) cancelAnimationFrame(frame);
@@ -800,7 +796,7 @@
       watchdog(startupTimeout);
       var response = await api("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ message: withContext(question, limit), conversation_id: conversationId, src: src, lang: lang }),
+        body: JSON.stringify({ message: withContext(question, limit), conversation_id: thread.id, src: src, lang: lang }),
         signal: signal,
       });
       if (!response.ok || !response.body) {
@@ -903,40 +899,48 @@
     }
   });
 
-  $("restart").addEventListener("click", function () {
-    if (busy) return;
+  function switchChat(next, cached) {
     voice.stop();
     setPhase("idle");
-    conversationId = "";
-    keep("sessionStorage", "askwj_conversation", "");
-    localTurns = [];
-    lastPrepared = null;
-    lastLiveId = "";
-    keep("sessionStorage", "askwj_prepared", "");
-    transcript.replaceChildren();
-    cards.reset();
-    setChatting(false);
-    window.scrollTo({ top: 0 });
-    if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
-  });
+    statusLine.textContent = "";
+    thread = next;
+    if (!cached) restorePrepared();
+    var active = !!transcript.firstElementChild;
+    setChatting(active);
+    if (active) cards.update();
+    else if (session) cards.reset();
+    resizeInput();
+    if (active) scrollToEnd();
+    else window.scrollTo({ top: 0 });
+    if (session && window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+    if (session && thread.id && !thread.loaded) {
+      // Wait for visit() and any previous read before continuing a restored chat.
+      session = (engine === "down" ? reconnect() : session).then(function () {
+        if (thread === next && !thread.loaded) return restoreHistory();
+      });
+      session.catch(function () {});
+    }
+  }
 
   // A reload or a return visit shows the conversation so far (the engine only returns this visitor's own).
   function restoreHistory() {
-    var requested = conversationId;
+    var target = thread;
+    var requested = thread.id;
     return api("/api/history?conversation_id=" + encodeURIComponent(requested))
       .then(function (response) {
         if (!response.ok) throw new Error("status " + response.status);
         return response.json();
       })
       .then(function (data) {
-        historyLoaded = true;
+        if (thread !== target || requested !== thread.id || thread.loaded) return;
+        if (data.conversation_id && data.conversation_id !== requested) return;
+        thread.loaded = true;
         noteLimit(data);
         showEngine();
-        if (requested !== conversationId) return;
         if (!data.turns || !data.turns.length) {
           if (!data.conversation_id && !busy) {
-            conversationId = "";
-            keep("sessionStorage", "askwj_conversation", "");
+            thread.id = "";
+            chats.save();
           }
           return;
         }
@@ -957,10 +961,10 @@
             view.note.textContent = T.incomplete;
             view.note.hidden = false;
           }
-          lastLiveId = turn.turn_id;
-          skipLocal(lastLiveId);
+          thread.lastLiveId = turn.turn_id;
+          skipLocal(thread.lastLiveId);
         });
-        if (!cursor && transcript.lastElementChild.dataset.source !== "prepared") lastPrepared = null;
+        if (!cursor && transcript.lastElementChild.dataset.source !== "prepared") thread.lastPrepared = null;
         cards.update();
         if (atEnd) scrollToEnd();
       })
@@ -968,7 +972,6 @@
   }
 
   applySite();
-  restorePrepared();
-  resizeInput();
+  switchChat(thread, false);
   reconnect();
 })();

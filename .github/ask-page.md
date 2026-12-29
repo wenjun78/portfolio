@@ -28,6 +28,15 @@ at night, a question box, and answers about Wen Jun that arrive as they are writ
 - **Cold starts** can delay a live answer. The page uses local copy from `site.js` while the engine
   connects. Stop cancels the pending question. No scheduled wake-up calls are required.
 
+## Switching conversations
+
+The Chats button opens a list for this tab. New chat keeps the old conversation available.
+Each thread has its own draft, transcript and follow-up context in memory. On reload the page reads
+conversation IDs and public card choices from session storage. It requests live history for the
+selected conversation with the existing visitor ID. Custom text and drafts stay out of browser storage.
+Switching never submits a question or resets the visitor’s daily allowance. Keep `chats.js` and
+`chats.css` in sync with the standalone chat.
+
 ## Suggested questions
 
 The page draws six starters from the bilingual question bank. After a question, it uses the visible

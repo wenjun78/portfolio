@@ -336,6 +336,107 @@ async function checkChat(page) {
   console.log("Mixed history, topic change, Stop, partial streams, dropped requests, rate limits, daily quota and privacy passed");
 }
 
+// Keep more than one server conversation, unlike the single-response fixtures above.
+async function checkMultipleChats(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 812 }, reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", error => errors.push(error.message));
+  const histories = new Map();
+  const submitted = [];
+  await page.route("**/*", route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== api) return serve(route);
+    const reply = json => route.fulfill({ headers, json });
+    if (url.pathname === "/api/site") return reply({ model_connected: true });
+    if (url.pathname === "/api/visit") return reply({ visitor: "b".repeat(32) });
+    if (url.pathname === "/api/history") {
+      const id = url.searchParams.get("conversation_id");
+      return reply({ conversation_id: id, turns: histories.get(id) || [] });
+    }
+    if (url.pathname !== "/api/chat") return serve(route);
+    const { message, conversation_id } = req.postDataJSON();
+    submitted.push(conversation_id);
+    const id = conversation_id || String(histories.size + 1).padStart(32, "0");
+    if (!histories.has(id)) histories.set(id, []);
+    const turn = { turn_id: String(submitted.length).padStart(32, "0"), question: message,
+      answer: "Mock reply " + submitted.length, complete: true };
+    histories.get(id).push(turn);
+    const events = [["meta", { conversation_id: id }], ["delta", { text: turn.answer }], ["done", { turn_id: turn.turn_id }]];
+    const body = events.map(([event, data]) => "event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n").join("");
+    return route.fulfill({ headers, contentType: "text/event-stream", body });
+  });
+
+  const input = page.locator("#question");
+  const turns = page.locator("#transcript .turn");
+  async function send(question) {
+    const next = turns.nth(await turns.count());
+    await input.fill(question);
+    await page.locator("#ask").click();
+    await next.locator(".a-body:not([aria-busy])").waitFor();
+  }
+  async function switchTo(topic, expected) {
+    await page.locator("#chats").click();
+    await page.locator("#chat-list button").filter({ hasText: topic }).click();
+    await page.locator("#chat-dialog").waitFor({ state: "hidden" });
+    await turns.getByText(expected[0], { exact: true }).first().waitFor();
+    assert.deepEqual(await turns.locator(".q-text").allTextContents(), expected);
+  }
+
+  await page.goto(chat + "?lang=en");
+  const tagline = page.locator("#owner-tagline");
+  assert.match(await tagline.innerText(), /applied ai/i);
+  assert.match(await tagline.innerText(), /data science/i);
+  const tag = await tagline.boundingBox();
+  const title = await page.locator("#headline").boundingBox();
+  assert(tag && title && tag.y + tag.height <= 812 && Math.abs(tag.y - title.y) < 180,
+    "show the tagline near the headline on a phone");
+
+  const first = "DriveGuard alpha-test?", second = "BI Copilot beta-test?";
+  await send(first);
+  await input.fill("draft-alpha");
+  await page.locator("#chats").click();
+  await page.locator("#chat-new").click();
+  assert.equal(await input.inputValue(), "");
+  await send(second);
+  await input.fill("draft-beta");
+  await switchTo("DriveGuard", [first]);
+  assert.equal(await input.inputValue(), "draft-alpha");
+  const follow = "What else did he test?";
+  await send(follow);
+  await switchTo("BI Copilot", [second]);
+  assert.equal(await input.inputValue(), "draft-beta");
+  await send(follow);
+  assert.deepEqual(submitted, ["", "", ...histories.keys()], "follow-ups must reuse the selected conversation ID");
+  assert.equal(histories.size, 2);
+  const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  assert.doesNotMatch(storage, /alpha-test|beta-test|draft-alpha|draft-beta|Mock reply/);
+  await page.reload();
+  await turns.nth(1).locator(".a-body:not([aria-busy])").waitFor();
+  assert.deepEqual(await turns.locator(".q-text").allTextContents(), [second, follow]);
+  assert.deepEqual(await turns.locator(".a-body").allTextContents(), ["Mock reply 2", "Mock reply 4"]);
+
+  // Only the active conversation is fetched at startup. Open the other one from its tab entry.
+  await page.locator("#chats").click();
+  await page.locator("#chat-list button[aria-current=false]").click();
+  await turns.nth(1).locator(".a-body:not([aria-busy])").waitFor();
+  assert.deepEqual(await turns.locator(".q-text").allTextContents(), [first, follow]);
+  assert.deepEqual(await turns.locator(".a-body").allTextContents(), ["Mock reply 1", "Mock reply 3"]);
+  await page.context().setOffline(true);
+  await page.locator("#restart").click();
+  const local = "How does MOLOA assess mortgage risk?";
+  await send(local);
+  await page.locator("#restart").click();
+  await send("Capy, how did he build you?");
+  await switchTo("MOLOA", [local]);
+  await checkPreparedAnswer(turns.locator(".a-body"), local);
+  assert.equal(submitted.length, 4, "switching and restoring chats must not submit questions");
+  await page.close();
+  console.log("Mobile tagline, independent chats, drafts, visitor privacy, reload and offline switching passed");
+}
+
 async function checkColdStart(browser) {
   const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers: "block" });
   await page.route("**/*", serve);
@@ -412,6 +513,7 @@ async function checkColdStart(browser) {
     await checkStarters(page, "exhausted", "en");
     await checkStarters(page, "exhausted", "zh");
     await checkChat(page);
+    await checkMultipleChats(browser);
     await checkColdStart(browser);
     // Cached settings and conversations can predate the removal of private addresses.
     const sample = "person" + "@" + "example.org";
