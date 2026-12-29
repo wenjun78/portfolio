@@ -437,19 +437,8 @@
     });
   }
 
-  /* Capy, in a 120-unit box. The fruit and ears balance on the head as it moves. ------------------------- */
-
-  function softBox(c, x, y, width, height, r, color) {
-    c.fillStyle = color;
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.arcTo(x + width, y, x + width, y + height, r);
-    c.arcTo(x + width, y + height, x, y + height, r);
-    c.arcTo(x, y + height, x, y, r);
-    c.arcTo(x, y, x + width, y, r);
-    c.fill();
-  }
-
+  /* Capy. Paint in the sprite's 120-unit coordinates so the river reflects the
+     same expression, frames and highlights as the visible part of the head. */
   function oval(c, x, y, rx, ry, color) {
     c.fillStyle = color;
     c.beginPath();
@@ -466,113 +455,100 @@
     c.stroke();
   }
 
+  var coat = new Path2D("M14 76 Q13 56 18 42 Q24 22 48 20 L44 16 Q52 15 58 18 L56 13 Q64 14 69 20 Q94 21 102 40 Q107 52 106 76 Q105 109 80 110 H40 Q15 109 14 76Z");
+  var muzzle = new Path2D("M28 95 Q28 68 43 60 Q51 56 60 56 Q76 56 84 67 Q93 81 92 98 Q87 113 60 113 Q31 112 28 95Z");
+  var nose = new Path2D("M39 73 Q38 65 44 64 Q60 61 76 64 Q82 65 81 73 Q80 79 72 80 Q60 82 48 80 Q40 79 39 73Z");
+  var lens = new Path2D("M-19 -8 Q-19 -11 -15 -11 Q0 -13 15 -10 Q19 -9 18 -5 L16 4 Q15 12 5 12 H-7 Q-16 12 -17 4Z");
+
   function ear(c, x, turn) {
     c.save();
-    c.translate(x, 41);
-    c.scale(0.85, 0.88);
+    c.translate(x, 35);
     c.rotate(turn);
-    oval(c, 0, -8, 10, 11, "#f4be83");
-    oval(c, 0, -7, 10, 10.5, "#ae693d");
-    oval(c, 0, -7, 6, 6.8, "#6a3c2b");
-    oval(c, 0, -5, 4.8, 4.5, "#e49073");
+    oval(c, 0, -10, 8.2, 10, "#d3a365");
+    oval(c, 0, -9, 8, 9.7, "#8f572e");
+    oval(c, 0, -8, 5.1, 6.6, "#4b3024");
+    arc(c, -4, -9, -2, -12, 1, -11, "#6f452b", 1.8);
     c.restore();
   }
 
-  function mandarin(c, sway) {
+  function spectacles(c, side, pose) {
     c.save();
-    c.translate(60, 28);
-    oval(c, 0, 1, 12, 2, "rgba(105,46,18,.22)");
-    c.rotate(sway);
-    var rind = c.createLinearGradient(0, -19, 0, 2);
-    rind.addColorStop(0, "#ffd05c");
-    rind.addColorStop(0.48, "#ff982d");
-    rind.addColorStop(1, "#e95f1d");
-    oval(c, 0, -8, 12.2, 10, rind);
-    arc(c, -8.2, -11, -7.4, -13, -5, -13.6, "#fff1a5", 1.7);
-    oval(c, 0, -16.8, 2.7, 1, "#c0731b");
-    arc(c, 0, -17, 0, -20, -2, -22, "#82431e", 1.7);
-    c.fillStyle = "#93cd58";
-    c.beginPath();
-    c.moveTo(0, -18);
-    c.quadraticCurveTo(2, -28, 13, -22);
-    c.quadraticCurveTo(9, -15, 0, -18);
-    c.fill();
-    arc(c, 0, -18, 3, -21, 7, -21, "#519046", 1);
-    c.restore();
-  }
-
-  function eye(c, x, pose) {
-    c.save();
-    c.translate(x + pose.look.x, 56 + pose.look.y);
-    if (pose.asleep || pose.lid > 0.76) {
-      arc(c, -5, 0, 0, 4, 5, 0, "#3a211a", 2.5);
+    c.translate(60 + 23 * side, 49);
+    c.scale(-side, 1);
+    // The upper rim shades the eyes. The lower half picks up light from the water.
+    var tint = c.createLinearGradient(0, -11, 0, 12);
+    tint.addColorStop(0, "#66523d");
+    tint.addColorStop(0.4, "#b08854");
+    tint.addColorStop(1, "#c9bd86");
+    c.fillStyle = tint;
+    c.fill(lens);
+    var x = -side * (pose.look.x + pose.glance);
+    var y = pose.look.y;
+    if (pose.asleep || pose.lid > 0.8) {
+      arc(c, -5, 1, 0, 3.8, 5, 1, "#261d15", 2.3);
     } else {
-      c.scale(1, 1 - pose.lid);
-      oval(c, 0, 0, 5.5, 6, "#291a16");
-      oval(c, 0, 2, 3.8, 2.8, "#60392c");
-      oval(c, 1.6, -2.4, 1.8, 1.8, "#fffdf4");
-      oval(c, -1.8, 2.6, 0.86, 0.86, "#ffd89a");
+      oval(c, x, y + 1, 3.9, 3.7 * (1 - pose.lid), "#1e1913");
+      arc(c, x - 5, y - 1 + pose.lid * 3, x, y - 2 + pose.lid * 3, x + 4, y - 1 + pose.lid * 3, "#261d15", 1.7);
     }
+
+    c.save();
+    c.clip(lens);
+    arc(c, -20, 6, -10, 9, 20, 6, "rgba(255,232,164,.22)", 1.3);
+    c.globalAlpha = pose.glint;
+    c.drawImage(glow, -17 + pose.light, -10, 11, 11);
+    c.drawImage(glow, -11 + pose.light, -6, 5, 5);
+    c.restore();
+    c.strokeStyle = "#192926";
+    c.lineWidth = 3.5;
+    c.stroke(lens);
+    arc(c, -20, -10, -6, -13, 15, -10, "#192926", 4.4);
+    arc(c, -14, -13, -3, -14, 11, -12, "#c9ac71", 0.9);
+    oval(c, -17, -8, 1, 1, "#eed799");
     c.restore();
   }
 
   function drawCapy(c, pose) {
     c.save();
     c.lineCap = "round";
-    c.translate(60, 82);
+    c.lineJoin = "round";
+    c.translate(60, 85);
     c.rotate(pose.turn);
-    c.translate(-60, -82);
-    ear(c, 30, -0.19 + pose.ears.left);
-    ear(c, 90, 0.19 + pose.ears.right);
-
-    // Soft cheeks, with moonlight catching the top of the coat.
-    var fur = c.createRadialGradient(67, 28, 2, 60, 57, 54);
-    fur.addColorStop(0, "#efbb82");
-    fur.addColorStop(0.57, "#dca46c");
-    fur.addColorStop(1, "#b87746");
+    c.translate(-60, -85);
+    ear(c, 27, -0.32 + pose.ears.left);
+    ear(c, 93, 0.32 + pose.ears.right);
+    var fur = c.createRadialGradient(78, 20, 2, 62, 55, 61);
+    fur.addColorStop(0, "#e6b779");
+    fur.addColorStop(0.48, "#c38a4f");
+    fur.addColorStop(1, "#884d2a");
     c.fillStyle = fur;
-    c.beginPath();
-    c.moveTo(60, 26);
-    c.bezierCurveTo(89, 26, 103, 41, 107, 71);
-    c.bezierCurveTo(111, 101, 89, 109, 60, 109);
-    c.bezierCurveTo(31, 109, 9, 101, 13, 71);
-    c.bezierCurveTo(17, 41, 31, 26, 60, 26);
-    c.fill();
-    arc(c, 73, 28, 90, 31, 98, 46, "#ffcf90", 1.5);
-    mandarin(c, pose.sway);
-    [32, 88].forEach(function (x) {
-      oval(c, x, 67, 8.5, 4.5, "rgba(244,124,106,.72)");
-      arc(c, x - 3, 68, x - 2, 67, x - 1, 66, "#ffb28b", 1.3);
-      arc(c, x + 1, 68, x + 2, 67, x + 3, 66, "#ffb28b", 1.3);
-      eye(c, x, pose);
-    });
+    c.fill(coat);
+    arc(c, 70, 20.6, 90, 21, 99, 36, "#f1cc8a", 1.4);
+    arc(c, 26, 32, 32, 29 - pose.raise, 39, 30 - pose.raise, "#704324", 2);
+    arc(c, 80, 30, 88, 29, 94, 32, "#704324", 2);
 
-    c.translate(pose.look.x * 0.65, pose.look.y * 0.7);
-    var muzzle = c.createLinearGradient(60, 58, 60, 100);
-    muzzle.addColorStop(0, "#ffdcaa");
-    muzzle.addColorStop(1, "#ecb981");
-    softBox(c, 33, 57, 54, 50, 22, muzzle);
-    softBox(c, 42, 60, 36, 16, 8, "#492b20");
-    arc(c, 54, 63, 60, 62.5, 66, 63, "#90604a", 1.6);
-    oval(c, 50, 69, 2.7, 2.1, "#231712");
-    oval(c, 70, 69, 2.7, 2.1, "#231712");
-    [43, 77].forEach(function (x) {
-      oval(c, x, 82, 1.1, 1.1, "#cc8e5b");
-      oval(c, x - 2.5, 86, 1, 1, "#cc8e5b");
-      oval(c, x + 2.5, 86, 1, 1, "#cc8e5b");
-    });
-    if (pose.talk > 0.1) {
-      c.fillStyle = "#43251b";
-      c.beginPath();
-      c.moveTo(52, 83);
-      c.quadraticCurveTo(60, 89 + 10 * pose.talk, 68, 83);
-      c.quadraticCurveTo(60, 89 - 4 * pose.talk, 52, 83);
-      c.fill();
-      oval(c, 60, 86 + pose.talk * 2.4, 3.7, pose.talk * 1.4, "#ef8d82");
-    }
-    arc(c, 52, 83, 60, 89 - 4 * pose.talk, 68, 83, "#43251b", 2.5);
+    c.save();
+    c.translate((pose.look.x + pose.glance) * 0.4, pose.look.y * 0.6);
+    var snout = c.createLinearGradient(60, 57, 60, 104);
+    snout.addColorStop(0, "#966038");
+    snout.addColorStop(0.58, "#ac7344");
+    snout.addColorStop(1, "#794829");
+    c.fillStyle = snout;
+    c.fill(muzzle);
+    c.fillStyle = "#41291f";
+    c.fill(nose);
+    arc(c, 45, 65.5, 59, 63, 75, 65.5, "#82563b", 1.3);
+    oval(c, 49, 72, 3.3, 2.5, "#211913");
+    oval(c, 71, 72, 3.3, 2.5, "#211913");
+    if (pose.talk > 0.05) oval(c, 61, 89, 7, 3.8 * pose.talk, "#301f17");
+    arc(c, 51, 88, 62, 91 - pose.talk * 6, 71, 86, "#301f17", 2.4);
+    c.restore();
+
+    arc(c, 53, 43, 60, 39, 67, 43, "#192926", 3.8);
+    spectacles(c, -1, pose);
+    spectacles(c, 1, pose);
     c.restore();
   }
+
 
   var capySprite = document.createElement("canvas");
   var capyContext = capySprite.getContext("2d");
@@ -605,7 +581,11 @@
       look: thinking ? { x: -1, y: -1.7 } : { x: 0, y: 0 }, // up at the tree
       talk: talk,
       turn: turn,
-      sway: reduced.matches ? 0 : -turn * 0.65 + Math.sin(t * 2.25) * 0.085,
+      // The eyes glance towards the question, then return to the visitor.
+      glance: reduced.matches || thinking || asleep ? 0 : 1.9 * Math.pow(Math.max(0, Math.sin(t * 0.85)), 4),
+      raise: thinking ? 4 : 0,
+      light: reduced.matches ? 0 : Math.sin(t * 1.3) * 1.8,
+      glint: reduced.matches ? 0.85 : 0.6 + 0.38 * Math.sin(t * (thinking ? SYNC_PACE : 2.8)),
       ears: { left: flick(twitch.left), right: -flick(twitch.right) },
     };
   }
@@ -622,7 +602,7 @@
     // Ease into a curious tilt while thinking, and nod gently when speaking.
     var tilt = mood === "thinking" ? -0.115 : 0;
     if (!reduced.matches) {
-      tilt += Math.sin(clock * 1.35) * 0.036;
+      tilt += Math.sin(clock * 1.1) * 0.023;
       if (mood === "speaking") tilt += Math.sin(clock * 4.5) * 0.028;
     }
     turn += (tilt - turn) * (reduced.matches ? 1 : 1 - Math.exp(-dt * 6));
@@ -719,9 +699,7 @@
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
 
-    paintCapy(c, t);
-
-    // Fireflies, in front of everything.
+    // Keep the fireflies behind Capy so they never obscure the eyes.
     c.globalCompositeOperation = "lighter";
     for (i = 0; i < flies.length; i++) {
       var one = flies[i];
@@ -740,6 +718,7 @@
     }
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
+    paintCapy(c, t);
   }
 
   function paintCapy(c, t) {
@@ -748,10 +727,10 @@
     var asleep = mood === "asleep";
     var bob = 0;
     if (!reduced.matches) {
-      bob = Math.sin(t * (asleep ? 1.1 : 1.95)) * s * 0.024;
-      // Keep the little hop visible even for replies which arrive all at once.
+      bob = Math.sin(t * (asleep ? 1.1 : 1.75)) * s * 0.019;
+      // A small nod acknowledges even a reply that arrives all at once.
       var age = (t - replyAt) / 0.65;
-      if (age < 1) bob -= Math.sin(age * Math.PI) * s * 0.046;
+      if (age < 1) bob += Math.sin(age * Math.PI) * s * 0.016;
     }
     var px = Math.ceil(s * dpr);
     if (capySprite.width !== px) capySprite.width = capySprite.height = px;

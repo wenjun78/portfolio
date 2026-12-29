@@ -3,8 +3,8 @@
 window.ASK_SITE = {
   "name": "Lau Wen Jun",
   "short_name": "Wen Jun",
-  "tagline": "Applied AI. Data science. Data engineering. Research put to work.",
-  "intro": "I’m Capy, the one with the orange. Ask how Wen Jun builds AI systems that turn questions into SQL or predict hard drive failures. I answer in English and Chinese. His personal details stay private.",
+  "tagline": "He builds AI. I take the follow-ups.",
+  "intro": "I’m Capy, the one in the river. Ask me about Wen Jun’s AI systems, his machine learning research, or the data behind both. I answer in English and Chinese. His personal details stay private.",
   "suggestions": [
     "What did he ship at Lenovo?",
     "Capy, how did he build you?",
@@ -23,8 +23,8 @@ window.ASK_SITE = {
   "mascot": "Capy",
   "translations": {
     "zh": {
-      "tagline": "应用 AI、数据科学与数据工程，让研究落地。",
-      "intro": "我是 Capy，头顶橘子的那只水豚。想知道 Wen Jun 如何用 AI 把问题转成 SQL，或预测硬盘故障吗？中英文都可以问，私人信息我会保密。",
+      "tagline": "他负责做 AI，我负责接招。",
+      "intro": "我是 Capy，就是河里泡着的那只水豚。想知道 Wen Jun 做过哪些 AI 系统、研究过哪些机器学习问题，或用了什么数据？中英文都可以问，私人信息我会保密。",
       "suggestions": [
         "他在联想到底做了什么？",
         "Capy，他是怎么把你做出来的？",

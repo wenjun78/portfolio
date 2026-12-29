@@ -387,8 +387,12 @@ async function checkMultipleChats(browser) {
 
   await page.goto(chat + "?lang=en");
   const tagline = page.locator("#owner-tagline");
-  assert.match(await tagline.innerText(), /applied ai/i);
-  assert.match(await tagline.innerText(), /data science/i);
+  assert.match(await tagline.innerText(), /He builds AI\.\s+I take the follow-ups\./);
+  const intro = await page.locator("#lede").innerText();
+  for (const topic of ["Capy", "river", "AI systems", "machine learning", "research", "data"]) {
+    assert(intro.includes(topic), "missing introduction topic " + topic);
+  }
+  assert.doesNotMatch(intro, /data engineer/i);
   const tag = await tagline.boundingBox();
   const title = await page.locator("#headline").boundingBox();
   assert(tag && title && tag.y + tag.height <= 812 && Math.abs(tag.y - title.y) < 180,

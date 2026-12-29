@@ -54,7 +54,9 @@ second or two; while the answer arrives they pulse slowly; then they drift apart
 waking they are dim and Capy's eyes are shut. Synchronous fireflies are a real sight on Malaysia's mangrove
 rivers. With "reduce motion" set, the scene is a still picture for each state.
 
-Capy wears a mandarin with a leaf. The canvas animates the face and its reflection in the river. The smaller SVG appears on the profile and in the chat.
+Capy wears dark frames that catch the light from the fireflies. His eyes move as he thinks,
+and his mouth moves as the reply arrives. The river reflects the same animated pose. The smaller
+SVG appears on the profile and in the chat.
 
 ## Reading aloud
 

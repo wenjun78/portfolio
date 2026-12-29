@@ -29,7 +29,7 @@
     en: {
       title: function (mascot, first) { return "Ask WJ | A portfolio you can interview"; },
       headline: function (mascot, first) { return "Ask " + mascot + " about " + first + "."; },
-      scene: function (mascot) { return mascot + " the capybara soaking in a river at night while fireflies gather in the tree above"; },
+      scene: function (mascot) { return mascot + " the capybara in a moonlit river, with fireflies reflected in his glasses"; },
       placeholder: function (first) { return "Ask Capy in English or Chinese"; },
       placeholderShort: function (first) { return "Ask Capy"; },
       questionLabel: "Your question",
@@ -65,7 +65,7 @@
     zh: {
       title: function (mascot, first) { return "向 " + mascot + " 了解 " + first; },
       headline: function (mascot, first) { return "想了解 " + first + "？问问 " + mascot + "。"; },
-      scene: function (mascot) { return "水豚 " + mascot + " 夜里泡在河中，萤火虫聚在上方的树上"; },
+      scene: function (mascot) { return "水豚 " + mascot + " 泡在月光下的河里，眼镜映着萤火虫的微光"; },
       placeholder: function (first) { return "用中文或英文问问 Capy"; },
       placeholderShort: function (first) { return "问问 Capy"; },
       questionLabel: "你的问题",

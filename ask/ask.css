@@ -72,15 +72,15 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .capy-head { transform-origin: 60px 85px; animation: capy-float 3.4s ease-in-out infinite; }
-  .capy-eyes { transform-origin: 60px 55px; animation: capy-blink 4.7s ease-in-out infinite; }
-  .capy-fruit { transform-origin: 60px 28px; animation: capy-tilt 3.4s ease-in-out infinite; }
+  .capy-head { transform-origin: 60px 85px; animation: capy-float 4.6s ease-in-out infinite; }
+  .capy-eyes { transform-origin: 60px 50px; animation: capy-blink 5.7s ease-in-out infinite; }
+  .capy-glint { animation: capy-glimmer 3.2s ease-in-out infinite; }
   @keyframes capy-float {
-    0%, 100% { transform: translateY(2px) rotate(-3deg); }
-    50% { transform: translateY(-3px) rotate(3deg); }
+    0%, 100% { transform: translateY(2px) rotate(-1.8deg); }
+    50% { transform: translateY(-2px) rotate(1.8deg); }
   }
   @keyframes capy-blink { 0%, 44%, 49%, 100% { transform: scaleY(1); } 46.5% { transform: scaleY(.12); } }
-  @keyframes capy-tilt { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-9deg); } }
+  @keyframes capy-glimmer { 0%, 100% { opacity: .28; } 50% { opacity: 1; } }
 }
 
 /* The river -------------------------------------------------------------------------------------------- */
