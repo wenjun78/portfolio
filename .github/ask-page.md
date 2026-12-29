@@ -1,13 +1,13 @@
 # The Ask page (`ask/`)
 
 `https://wenjun78.github.io/portfolio/ask/` is the chat front end of this site: Capy the capybara in a river
-at night, a question box, and answers about WenJun that arrive as they are written.
+at night, a question box, and answers about Wen Jun that arrive as they are written.
 
 ## How it works
 
 - **The page is static.** Everything in `ask/` is plain HTML, CSS and JavaScript served by GitHub Pages. No
   key, token or secret is in this repo.
-- **Live chat comes first.** Even the six starter questions in each language go to the API. The page
+- **Live chat comes first.** Every selected question goes to the API, including follow-ups. The page
   never previews saved text while a live answer is pending. The visitor sees no running count.
 - **Prepared answers** in `prepared.js` cover matching questions after the daily visitor or site limit.
   A notice explains who pays for live responses. If no prepared answer matches, the page offers the actual
@@ -22,11 +22,19 @@ at night, a question box, and answers about WenJun that arrive as they are writt
   id is what the daily allowance and the conversation history hang on.
 - **Visitors are not asked to judge answers.** There is no "Was this answer right?" under an answer and the
   page sends no rating; the engine refuses one sent to it anyway. A visitor cannot know whether an answer
-  about WenJun is right, so that is his to say, in the engine's dashboard. Do not add a public vote here.
+  about Wen Jun is right, so that is his to say, in the engine's dashboard. Do not add a public vote here.
 - **The policy is strict.** The page may load its own files and connect to the engine, nothing else: no inline
   script or style, no third-party requests (the two typefaces are in `ask/fonts/`, with their licences).
 - **Cold starts** can delay a live answer. The page uses local copy from `site.js` while the engine
   connects. Stop cancels the pending question. No scheduled wake-up calls are required.
+
+## Suggested questions
+
+The page draws six starters from the bilingual question bank. After a question, it uses the visible
+conversation to suggest three related questions. Shuffling, changing language and restoring a chat
+do not send questions. Only a click on a question or a form submission starts a turn. The suggestions
+do not create their own record of a visitor’s questions. Keep `questions.js` and `prepared.js` in sync
+with the engine’s `app/static/` copies.
 
 ## The river
 
@@ -37,7 +45,7 @@ second or two; while the answer arrives they pulse slowly; then they drift apart
 waking they are dim and Capy's eyes are shut. Synchronous fireflies are a real sight on Malaysia's mangrove
 rivers. With "reduce motion" set, the scene is a still picture for each state.
 
-Capy is the drawing in `capy.svg`, redrawn in the canvas shape for shape so the water can cover its chin.
+Capy wears a mandarin with a leaf. The canvas animates the face and its reflection in the river. The smaller SVG appears on the profile and in the chat.
 
 ## Reading aloud
 
@@ -53,7 +61,8 @@ sentence at a time, as they arrive.
 | `index.html` | The page, its policy and the engine's address |
 | `ask.css` | Layout: the river beside the chat from 980px, a band above it below that |
 | `ask.js` | The chat: languages, the visitor id, waking the engine, streaming, reading aloud |
-| `prepared.js` | Public bilingual answers and topic matches for an outage |
+| `prepared.js` | Bilingual questions, prepared answers and suggested follow-ups |
+| `questions.js` | Shuffled starters and a collapsible follow-up list above the composer |
 | `scene.js` | The river, Capy and the fireflies |
 | `md.js` | Renders answers safely (a copy of `app/static/md.js` in `ask_wj`) |
 | `site.js` | The page's copy of the engine's page copy (written by `ask_wj/scripts/export_site.py`) |
@@ -67,7 +76,7 @@ sentence at a time, as they arrive.
 3. Run `node .github/scripts/ask-smoke.cjs --files` and, with Playwright and Chromium installed,
    `node .github/scripts/ask-offline.cjs`. The latter intercepts all network requests.
 4. Push. `Ask page check` (`.github/workflows/ask-check.yml`) checks the files, then waits for Pages and opens
-   the published page in a browser and tests all 12 starter buttons with simulated API responses. Run it by hand with "ask" ticked to also ask one starter question, here
+   the published page in a browser and tests six random starter choices per language with simulated API responses. Run it by hand with "ask" ticked to also ask one starter question, here
    and on the engine's own page (which must not ask visitors to judge an answer either).
 
 Text that also lives in the engine (name, tagline, introduction, starter questions, links, disclosure) is

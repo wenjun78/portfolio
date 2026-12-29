@@ -2,15 +2,15 @@
    Edit site.json in ask_wj and re-export. Keep the prepared questions in both apps in sync. */
 window.ASK_SITE = {
   "name": "Lau Wen Jun",
-  "short_name": "WenJun",
-  "tagline": "He builds AI. I take the follow-ups.",
-  "intro": "I’m Capy, the one in the river. I’ve read WenJun’s CV, so you can skip straight to “What did he actually build?” Ask about his work in English or Chinese. His personal details stay private.",
+  "short_name": "Wen Jun",
+  "tagline": "AI systems. Data engineering. Research put to work.",
+  "intro": "I’m Capy, the one with the orange. Ask me about Wen Jun’s AI systems, data pipelines or published research. I answer in English and Chinese. His personal details stay private.",
   "suggestions": [
     "What did he ship at Lenovo?",
     "Capy, how did he build you?",
     "How early did DriveGuard warn?",
     "How did BI Copilot do on its SQL test?",
-    "What teams has WenJun led?",
+    "What teams has Wen Jun led?",
     "Which projects can I try?"
   ],
   "links": [
@@ -23,14 +23,14 @@ window.ASK_SITE = {
   "mascot": "Capy",
   "translations": {
     "zh": {
-      "tagline": "他负责做 AI，我负责接招。",
-      "intro": "我是 Capy，就是河里泡着的那只水豚。WenJun 的简历我已经读完了，你可以直接问重点：「他到底做过什么？」中英文都可以问，私人信息我会保密。",
+      "tagline": "搭建 AI 系统，打好数据基础，让研究落地。",
+      "intro": "我是 Capy，头顶橘子的那只水豚。想聊聊 Wen Jun 的 AI 系统、数据工程或研究成果吗？中英文都可以问，私人信息我会保密。",
       "suggestions": [
         "他在联想到底做了什么？",
         "Capy，他是怎么把你做出来的？",
         "DriveGuard 能提前多久预警硬盘故障？",
         "BI Copilot 的 SQL 测试考得怎么样？",
-        "WenJun 带过哪些团队？",
+        "Wen Jun 带过哪些团队？",
         "哪些项目可以让我试一试？"
       ],
       "disclosure": "提问内容会被记录，以便改进回答。请勿分享敏感信息。"

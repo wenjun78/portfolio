@@ -50,16 +50,24 @@ function checkFiles() {
   assert(Array.isArray(site.suggestions) && site.suggestions.length >= 3, "site.js needs the starter questions");
   const prepared = require("node:vm").runInNewContext(read("prepared.js") + "\nwindow.AskPrepared;", { window: {} });
   for (const list of [site.suggestions, site.translations.zh.suggestions]) {
-    assert.equal(list.length, 6);
-    for (const question of list) assert(prepared.exact(question)?.answer, "Missing local answer for " + question);
+    // The configured fallback topics have stable content even though visible cards rotate.
+    const markers = [/SQL/, /LangGraph/, /18 (?:days|天)/, /43/, /one sprint early|四人/, /DriveGuard/];
+    assert.equal(list.length, markers.length);
+    for (const [index, question] of list.entries()) {
+      assert.match(prepared.exact(question)?.answer, markers[index], "Missing or incorrect local answer for " + question);
+    }
   }
   const homepage = fs.readFileSync(path.join(folder, "../index.html"), "utf8");
   for (const lang of ["en", "zh"]) {
-    const questions = prepared.questions(lang);
-    assert.equal(new Set(questions).size, 13, "public fallback topics must have distinct questions");
-    for (const question of questions) {
+    const topics = prepared.questions(lang);
+    assert.equal(new Set(topics).size, 13, "public fallback topics must have distinct questions");
+    const deck = prepared.suggest(lang, 1000, [], []);
+    assert(deck.length > topics.length, "expected additional questions for follow-ups");
+    assert.equal(new Set(deck).size, deck.length);
+    for (const question of new Set([...topics, ...deck])) {
       const answer = prepared.exact(question)?.answer;
       assert(answer, "Missing local answer for " + question);
+      assert.doesNotMatch(question + " " + answer, /#education|university book prize|university of malaya|georgia tech|OMSCS|学历|学位|攻读|硕士|85 of 120/i);
       for (const [, id] of answer.matchAll(/wenjun78\.github\.io\/portfolio\/#([a-z0-9-]+)/g)) {
         assert(homepage.includes('id="' + id + '"'), "Broken portfolio deep link: #" + id);
       }
@@ -247,8 +255,8 @@ async function checkPage(engine) {
     const home = await landing.text();
     assert.equal((home.match(/href="ask\/"/g) || []).length, 2, "both published Ask links should open Pages");
     assert(!home.includes("ask-wj.onrender.com"), "a homepage link still uses Render");
-    assert.equal(await page.locator("#headline").textContent(), "Ask Capy about WenJun.");
-    assert.equal(await page.locator(".starter").count(), 6);
+    assert.equal(await page.locator("#headline").textContent(), "Ask Capy about Wen Jun.");
+    assert.equal(await page.locator("#starters .starter").count(), 6);
 
     await until("!!localStorage.getItem('askwj_visitor')", 200000, "the engine to answer the page");
     assert.match((await page.evaluate("localStorage.getItem('askwj_visitor')")) || "", /^[0-9a-f]{32}$/, "the page did not get a visitor id");
@@ -257,7 +265,7 @@ async function checkPage(engine) {
     assert.equal(await page.locator("#quota, #quota-count").count(), 0);
     say("page: loaded from " + ORIGIN + " and connected to the engine without displaying a counter");
 
-    // Test every published starter without ever sending a paid request. Keep the
+    // Test every starter position without ever sending a paid request. Keep the
     // manual live check separate so it can never mistake a simulated reply for a real one.
     if (!ASK) {
       const attempts = [];
@@ -272,13 +280,14 @@ async function checkPage(engine) {
       for (const language of ["en", "zh"]) {
         for (let index = 0; index < 6; index++) {
           const starter = page.locator("#starters .starter").nth(index);
-          const question = await starter.innerText();
+          const question = await starter.textContent();
           await starter.click();
           const answer = page.locator(".turn .a-body:not([aria-busy])");
           await answer.waitFor({ timeout: 5000 });
           assert.equal(await answer.innerText(), "Simulated reply");
           assert.equal(attempts.at(-1).message, question);
           assert.equal(attempts.at(-1).lang, language);
+          assert.equal(await page.locator("#followups .starter:visible").count(), 3);
           await page.locator("#restart").click();
         }
         await page.locator("#lang-toggle").click();

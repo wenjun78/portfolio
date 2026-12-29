@@ -63,6 +63,32 @@ async function hiddenCount(page) {
   assert.doesNotMatch(await page.locator("body").innerText(), /(?:[0-9]+ of |[0-9]+ *\/ *)(?:12|20)\b|(?:12|20) live questions|(?:12|20) [次个]实时/);
 }
 
+// Capture the question before clicking. A new conversation deals a different set of cards.
+async function checkPreparedAnswer(body, question) {
+  const expected = await body.evaluate((_, text) => {
+    const output = document.createElement("div");
+    window.renderMarkdown(output, window.AskPrepared.exact(text).answer, { citations: false });
+    return output.textContent;
+  }, question);
+  assert(expected && (await body.textContent()).endsWith(expected), "Wrong prepared answer for " + question);
+}
+
+async function checkCards(page, language, chatting, previous = []) {
+  const buttons = page.locator(chatting ? "#followups .starter" : "#starters .starter");
+  await buttons.first().waitFor();
+  const cards = await buttons.allTextContents();
+  const asked = await page.locator(".q-text").allTextContents();
+  assert.equal(cards.length, chatting ? 3 : 6);
+  assert.equal(new Set(cards).size, cards.length, "duplicate cards");
+  for (const text of cards) {
+    assert.equal(/[\u4e00-\u9fff]/.test(text), language === "zh", text);
+    assert(!asked.includes(text), "already answered: " + text);
+    assert(!previous.includes(text), "shuffle repeated: " + text);
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+  return cards;
+}
+
 async function checkStarters(page, state, language) {
   const before = posts.length;
   mode = state;
@@ -73,29 +99,93 @@ async function checkStarters(page, state, language) {
   }
   await hiddenCount(page);
   const buttons = page.locator("#starters .starter");
-  const markers = [/SQL/, /LangGraph/, /18 (?:days|天)/, /43/, /one sprint early|四人/, /DriveGuard/];
-  assert.equal(await buttons.count(), markers.length);
-  for (const [index, marker] of markers.entries()) {
+  const original = await checkCards(page, language, false);
+  await page.locator("#shuffle").click();
+  await checkCards(page, language, false, original);
+  assert.equal(posts.length, before, "shuffling must not send a question");
+  for (let index = 0; index < 6; index++) {
+    const question = await buttons.nth(index).textContent();
     await buttons.nth(index).click();
     const body = page.locator('.turn .a-body:not([aria-busy])');
     await body.waitFor({ timeout: 1500 });
     const text = await body.innerText();
     if (state === "live") {
       assert.equal(text, "A live response.");
-      assert.equal(posts.at(-1).message, await buttons.nth(index).innerText());
+      assert.equal(posts.at(-1).message, question);
       assert.equal(posts.at(-1).lang, language);
     } else {
       assert.equal(await page.locator(".turn").getAttribute("data-source"), "prepared");
-      assert.match(text, marker);
+      await checkPreparedAnswer(body, question);
       assert.equal(/[\u4e00-\u9fff]/.test(text), language === "zh");
     }
     await hiddenCount(page);
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+    await checkCards(page, language, true);
     await page.locator("#restart").click();
     assert.equal(await page.locator(".turn").count(), 0);
   }
   assert.equal(posts.length - before, state === "live" ? 6 : 0);
   console.log(language, state, "six starters verified with the expected number of API requests");
+}
+
+async function checkFollowUps(page) {
+  const before = posts.length;
+  mode = "cold";
+  const startup = page.waitForRequest(api + "/api/site");
+  await page.goto(chat + "?lang=en", { waitUntil: "domcontentloaded" });
+  await startup;
+  await page.locator("#shuffle").click();
+  const chosen = await checkCards(page, "en", false);
+  const history = page.waitForResponse(response => response.url().startsWith(api + "/api/history"));
+  mode = "live";
+  releaseStartup();
+  await (await history).finished();
+  assert.deepEqual(await checkCards(page, "en", false), chosen, "late site response reset shuffled cards");
+
+  async function askAbout(question, project) {
+    await page.locator("#question").fill(question);
+    await page.locator("#ask").click();
+    await page.locator(".turn").last().locator(".a-body:not([aria-busy])").waitFor();
+    const cards = await checkCards(page, "en", true);
+    assert(cards.some(text => text.includes(project)), "no follow-up about " + project);
+    return cards;
+  }
+
+  const drive = await askAbout("Tell me about DriveGuard", "DriveGuard");
+  const toggle = page.locator("#toggle-followups");
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.locator("#followups .starter:visible").count(), 0);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.deepEqual(await checkCards(page, "en", true), drive);
+  await page.locator("#shuffle-followups").click();
+  await checkCards(page, "en", true, drive);
+  assert.equal(posts.length, before + 1, "card controls must not call the model");
+
+  const question = "How does BI Copilot work?";
+  await askAbout(question, "BI Copilot");
+  assert.equal(posts.at(-1).conversation_id, conversation);
+  saved = [{ turn_id: turnID, question, answer: "A live response.", complete: true }];
+  await page.reload();
+  await page.locator(".q-text").waitFor();
+  assert((await checkCards(page, "en", true)).some(text => text.includes("BI Copilot")), "restored context lost");
+  await page.locator("#lang-toggle").click();
+  const translated = await checkCards(page, "zh", true);
+  const index = translated.findIndex(text => text.includes("BI Copilot"));
+  assert(index >= 0, "missing translated BI Copilot follow-up");
+  assert.equal(posts.length, before + 2, "translating must not call the model");
+  await page.locator("#followups .starter").nth(index).click();
+  await page.locator(".turn").nth(1).locator(".a-body:not([aria-busy])").waitFor();
+  assert.equal(posts.length, before + 3);
+  assert.equal(posts.at(-1).message, translated[index]);
+  assert.equal(posts.at(-1).lang, "zh");
+  assert.equal(posts.at(-1).conversation_id, conversation);
+  await checkCards(page, "zh", true);
+  await page.locator("#restart").click();
+  await checkCards(page, "zh", false);
+  assert.equal(await page.locator("#followups .starter:visible").count(), 0);
+  saved = [];
+  console.log("Shuffle, delayed site copy, in-chat cards, topic changes, restoration and Chinese follow-ups passed");
 }
 
 async function checkChat(page) {
@@ -124,8 +214,7 @@ async function checkChat(page) {
   await page.locator("#restart").click();
 
   mode = "live";
-  await page.locator("#starters .starter").nth(1).click();
-  await page.locator(".turn .a-body:not([aria-busy])").waitFor();
+  await send("Capy, how did he build you?");
   assert.match(posts.at(-1).message, /Capy/);
   const follow = await send("How did he build it?");
   assert.equal(await follow.locator(".a-body").innerText(), "A live response.");
@@ -144,8 +233,7 @@ async function checkChat(page) {
   // Reload a mixed local/live conversation with a second prepared turn after the server's answer.
   await page.locator("#restart").click();
   mode = "503";
-  await page.locator("#starters .starter").nth(5).click();
-  await page.locator(".turn .a-body:not([aria-busy])").waitFor();
+  await send("Which projects can I try?");
   mode = "live";
   await send("Which one uses SQL?");
   assert.match(posts.at(-1).message, /BI Copilot/);
@@ -157,8 +245,9 @@ async function checkChat(page) {
   await page.reload();
   await page.locator(".q-text").nth(2).waitFor();
   assert.deepEqual(await page.locator(".q-text").allTextContents(), [
-    "Which projects can I try?", "Which one uses SQL?", "Which certifications does WenJun hold?",
+    "Which projects can I try?", "Which one uses SQL?", "Which certifications does Wen Jun hold?",
   ]);
+  await checkCards(page, "en", true);
   await send("What about his publication?");
   assert.equal(posts.at(-1).message, "What about his publication?", "unrelated topics must stay separate");
   await page.locator("#restart").click();
@@ -185,12 +274,23 @@ async function checkChat(page) {
   assert.equal(await page.locator("#notice").isVisible(), false);
   mode = "live";
   assert.match(await (await send("How can I contact WenJun?")).innerText(), /A live response/);
+  // A choice from an earlier turn may be under the sticky composer on mobile.
+  // Scroll to the readable part of the transcript, then use a real pointer click.
+  async function selectEarlierCard(button) {
+    await button.evaluate(node => {
+      const header = document.querySelector(".bar").getBoundingClientRect().bottom;
+      const dock = document.querySelector("#dock").getBoundingClientRect().top;
+      const box = node.getBoundingClientRect();
+      window.scrollBy(0, box.top + box.height / 2 - (header + dock) / 2);
+    });
+    await button.click();
+  }
   async function extraTopics(markers) {
     const turns = page.locator(".turn");
     const choices = turns.nth((await turns.count()) - 1).locator(".starter");
     assert.equal(await choices.count(), 13);
     for (const [index, marker] of markers.entries()) {
-      await choices.nth(index + 7).click();
+      await selectEarlierCard(choices.nth(index + 7));
       const answer = page.locator(".turn").last();
       await answer.locator(".a-body:not([aria-busy])").waitFor();
       assert.equal(await answer.getAttribute("data-source"), "prepared");
@@ -208,7 +308,7 @@ async function checkChat(page) {
   const exhaustedAt = posts.length;
   await extraTopics([/one sprint early/, /Databricks/, /94.5%/, /MOLOA/, /43/, /18 days/]);
   assert.equal(posts.length, exhaustedAt);
-  assert.match(await page.locator("#notice").innerText(), /WenJun covers the API costs/);
+  assert.match(await page.locator("#notice").innerText(), /Wen Jun covers the API costs/);
   assert.match(await (await send("Which certifications does WenJun hold?")).innerText(), /AWS/);
   const hidden = await send("Can I have his email address?");
   assert.match(await hidden.innerText(), /LinkedIn.*private/);
@@ -225,7 +325,7 @@ async function checkChat(page) {
   const privateChoices = page.locator(".turn").nth((await page.locator(".turn").count()) - 1);
   assert.match(await privateQuestion.innerText(), /还没有为这个问题准备答案/);
   await extraTopics([/四人/, /Databricks/, /94.5%/, /MOLOA/, /43/, /18 天/]);
-  await privateChoices.getByRole("button", { name: "如何联系 WenJun？" }).click();
+  await selectEarlierCard(privateChoices.getByRole("button", { name: "如何联系 Wen Jun？" }));
   assert.match(await page.locator(".turn").last().innerText(), /LinkedIn/);
   assert.equal(posts.length, used, "exhausted quota must prevent additional chat requests");
   await hiddenCount(page);
@@ -257,10 +357,13 @@ async function checkColdStart(browser) {
   assert.equal(await page.locator(".prepared-preview").count(), 0);
   assert.equal(posts.length, before + 1, "exactly one live request after startup");
   console.log("32-second simulated startup followed by exactly one live request and no prepared preview");
-  async function firstStarter() {
-    await page.locator("#starters .starter").first().click();
+  async function firstStarter(expectSaved = false) {
+    const first = page.locator("#starters .starter").first();
+    const question = await first.textContent();
+    await first.click();
     const body = page.locator(".turn .a-body:not([aria-busy])");
     await body.waitFor();
+    if (expectSaved) await checkPreparedAnswer(body, question);
     const text = await body.innerText();
     await page.locator("#restart").click();
     return text;
@@ -274,15 +377,15 @@ async function checkColdStart(browser) {
     await hiddenCount(page);
   }
   assert.match(await page.locator("#notice").innerText(), /used today’s/);
-  assert.match(await firstStarter(), /SQL/);
+  await firstStarter(true);
   assert.equal(posts.length, before + 21, "the first 20 requests are live and the next is prepared");
   await page.clock.fastForward(3601000);
   mode = "live";
   assert.equal(await firstStarter(), "A live response.", "resume API when a question becomes available");
   mode = "site";
-  assert.match(await firstStarter(), /SQL/);
+  await firstStarter(true);
   assert.match(await page.locator("#notice").innerText(), /budget for live answers/);
-  assert.match(await firstStarter(), /SQL/);
+  await firstStarter(true);
   assert.equal(posts.length, before + 23);
   await hiddenCount(page);
   await page.close();
@@ -301,7 +404,9 @@ async function checkColdStart(browser) {
     assert(!targets.some(href => href.startsWith("https://ask-wj.onrender.com/")));
     page.on("pageerror", error => errors.push(error.message));
     await checkStarters(page, "live", "en");
+    await checkFollowUps(page);
     await page.setViewportSize({ width: 375, height: 812 });
+    await checkFollowUps(page);
     await checkStarters(page, "live", "zh");
     await checkStarters(page, "offline", "zh");
     await checkStarters(page, "exhausted", "en");

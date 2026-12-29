@@ -1,16 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-<ellipse cx="27" cy="31" rx="8" ry="9" fill="#a7784b"/>
-<ellipse cx="27" cy="32" rx="4" ry="5" fill="#7a5533"/>
-<ellipse cx="93" cy="31" rx="8" ry="9" fill="#a7784b"/>
-<ellipse cx="93" cy="32" rx="4" ry="5" fill="#7a5533"/>
-<rect x="16" y="24" width="88" height="82" rx="30" fill="#b58a5a"/>
-<rect x="30" y="60" width="60" height="46" rx="22" fill="#9a7047"/>
-<rect x="40" y="63" width="40" height="16" rx="8" fill="#3b2a1e"/>
-<ellipse cx="50" cy="71" rx="3" ry="2.2" fill="#5b4532"/>
-<ellipse cx="70" cy="71" rx="3" ry="2.2" fill="#5b4532"/>
-<path d="M52 91q8 5 16 0" fill="none" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round"/>
-<circle cx="35" cy="50" r="4" fill="#2a1c12"/>
-<circle cx="36.4" cy="48.6" r="1.3" fill="#fff"/>
-<circle cx="85" cy="50" r="4" fill="#2a1c12"/>
-<circle cx="86.4" cy="48.6" r="1.3" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img"><title>Capy</title>
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  .capy-head { transform-origin: 60px 85px; animation: capy-float 3.4s ease-in-out infinite; }
+  .capy-eyes { transform-origin: 60px 55px; animation: capy-blink 4.7s ease-in-out infinite; }
+  .capy-fruit { transform-origin: 60px 28px; animation: capy-tilt 3.4s ease-in-out infinite; }
+  @keyframes capy-float {
+    0%, 100% { transform: translateY(2px) rotate(-3deg); }
+    50% { transform: translateY(-3px) rotate(3deg); }
+  }
+  @keyframes capy-blink { 0%, 44%, 49%, 100% { transform: scaleY(1); } 46.5% { transform: scaleY(.12); } }
+  @keyframes capy-tilt { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-9deg); } }
+}
+</style>
+<g class="capy-head" stroke-linecap="round">
+  <g fill="#a96439" stroke="#ffd099" stroke-width="1.5">
+    <circle cx="29" cy="33" r="9"/><circle cx="91" cy="33" r="9"/>
+  </g>
+  <g fill="#ec9272">
+    <circle cx="29" cy="34" r="5"/><circle cx="91" cy="34" r="5"/>
+  </g>
+  <path fill="#bc7a48" d="M60 26C89 26 103 41 107 71C111 101 89 109 60 109S9 101 13 71Q17 26 60 26"/>
+  <path fill="#e1a76e" d="M60 26Q98 26 104 66C108 95 88 104 60 104S12 95 16 66Q22 26 60 26"/>
+  <g class="capy-fruit">
+    <ellipse cx="60" cy="28" rx="13" ry="2.7" fill="#bd7944"/>
+    <ellipse cx="60" cy="19" rx="13" ry="11" fill="#f17b20"/>
+    <ellipse cx="60" cy="17" rx="12" ry="9" fill="#ffad36"/>
+    <path d="M52 16q1-3 5-3" stroke="#fff0a4" stroke-width="2.3" fill="none"/>
+    <path d="M60 10q0-3-2-5" stroke="#744523" stroke-width="2"/>
+    <path d="M60 9Q64 0 75 5Q70 13 60 9" fill="#93cd58"/>
+  </g>
+  <g fill="#f08067">
+    <ellipse cx="31" cy="68" rx="9" ry="5"/><ellipse cx="89" cy="68" rx="9" ry="5"/>
+  </g>
+  <g class="capy-eyes" fill="#311d16">
+    <circle cx="32" cy="55" r="6.5"/><circle cx="88" cy="55" r="6.5"/>
+    <circle cx="34" cy="53" r="2.2" fill="#fffdf4"/><circle cx="90" cy="53" r="2.2" fill="#fffdf4"/>
+    <circle cx="30" cy="58" r="1.1" fill="#ffd89a"/><circle cx="86" cy="58" r="1.1" fill="#ffd89a"/>
+  </g>
+  <rect x="33" y="57" width="54" height="49" rx="22" fill="#ffcf96"/>
+  <rect x="42" y="60" width="36" height="16" rx="8" fill="#492b20"/>
+  <circle cx="50" cy="69" r="2.5" fill="#231712"/><circle cx="70" cy="69" r="2.5" fill="#231712"/>
+  <path d="M52 84q8 7 16 0" fill="none" stroke="#43251b" stroke-width="3.5"/>
+</g>
 </svg>

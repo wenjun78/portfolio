@@ -1,8 +1,8 @@
 /* The night river behind the Ask page.
 
    Two canvases: the back one is painted once per size (sky, moon, the far bank, the water, the tree), the
-   front one every frame (shimmer, Capy, ripples, fireflies). Capy is the page's own drawing (capy.svg),
-   redrawn here shape for shape so the water can cover its chin and it can blink.
+   front one every frame (shimmer, Capy, ripples, fireflies). Capy is drawn into a sprite so the same pose
+   can be reflected in the water and partly hidden below its surface.
 
    The fireflies say what the engine is doing. Each one is an oscillator with its own pace; a flash is the
    top of its cycle. They are coupled the way Kuramoto's model couples oscillators: every firefly is pulled
@@ -60,7 +60,9 @@
   var clock = 0; // seconds of animation, paused with the tab
   var last = 0;
   var raf = 0;
-  var blinkAt = 2.4;
+  var blinkAt = 1.8;
+  var turn = 0;
+  var replyAt = -1;
   var blinkFor = 0;
   var twitch = { left: -1, right: -1, nextLeft: 7, nextRight: 4 };
 
@@ -435,89 +437,140 @@
     });
   }
 
-  /* Capy, shape for shape from capy.svg ---------------------------------------------------------------- */
+  /* Capy, in a 120-unit box. The fruit and ears balance on the head as it moves. ------------------------- */
 
-  function roundRect(c, x, y, w, h, r) {
+  function softBox(c, x, y, width, height, r, color) {
+    c.fillStyle = color;
     c.beginPath();
     c.moveTo(x + r, y);
-    c.arcTo(x + w, y, x + w, y + h, r);
-    c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r);
-    c.arcTo(x, y, x + w, y, r);
-    c.closePath();
+    c.arcTo(x + width, y, x + width, y + height, r);
+    c.arcTo(x + width, y + height, x, y + height, r);
+    c.arcTo(x, y + height, x, y, r);
+    c.arcTo(x, y, x + width, y, r);
+    c.fill();
   }
+
   function oval(c, x, y, rx, ry, color) {
     c.fillStyle = color;
     c.beginPath();
     c.ellipse(x, y, rx, ry, 0, 0, TAU);
     c.fill();
   }
+
+  function arc(c, x1, y1, cx, cy, x2, y2, color, width) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.quadraticCurveTo(cx, cy, x2, y2);
+    c.stroke();
+  }
+
   function ear(c, x, turn) {
     c.save();
-    c.translate(x, 40);
+    c.translate(x, 41);
+    c.scale(0.85, 0.88);
     c.rotate(turn);
-    c.translate(-x, -40);
-    oval(c, x, 31, 8, 9, "#a7784b");
-    oval(c, x, 32, 4, 5, "#7a5533");
+    oval(c, 0, -8, 10, 11, "#f4be83");
+    oval(c, 0, -7, 10, 10.5, "#ae693d");
+    oval(c, 0, -7, 6, 6.8, "#6a3c2b");
+    oval(c, 0, -5, 4.8, 4.5, "#e49073");
     c.restore();
   }
 
-  // pose: lid 0..1 (1 = shut), asleep, look {x, y}, nod {y, turn}, ears {left, right}
+  function mandarin(c, sway) {
+    c.save();
+    c.translate(60, 28);
+    oval(c, 0, 1, 12, 2, "rgba(105,46,18,.22)");
+    c.rotate(sway);
+    var rind = c.createLinearGradient(0, -19, 0, 2);
+    rind.addColorStop(0, "#ffd05c");
+    rind.addColorStop(0.48, "#ff982d");
+    rind.addColorStop(1, "#e95f1d");
+    oval(c, 0, -8, 12.2, 10, rind);
+    arc(c, -8.2, -11, -7.4, -13, -5, -13.6, "#fff1a5", 1.7);
+    oval(c, 0, -16.8, 2.7, 1, "#c0731b");
+    arc(c, 0, -17, 0, -20, -2, -22, "#82431e", 1.7);
+    c.fillStyle = "#93cd58";
+    c.beginPath();
+    c.moveTo(0, -18);
+    c.quadraticCurveTo(2, -28, 13, -22);
+    c.quadraticCurveTo(9, -15, 0, -18);
+    c.fill();
+    arc(c, 0, -18, 3, -21, 7, -21, "#519046", 1);
+    c.restore();
+  }
+
+  function eye(c, x, pose) {
+    c.save();
+    c.translate(x + pose.look.x, 56 + pose.look.y);
+    if (pose.asleep || pose.lid > 0.76) {
+      arc(c, -5, 0, 0, 4, 5, 0, "#3a211a", 2.5);
+    } else {
+      c.scale(1, 1 - pose.lid);
+      oval(c, 0, 0, 5.5, 6, "#291a16");
+      oval(c, 0, 2, 3.8, 2.8, "#60392c");
+      oval(c, 1.6, -2.4, 1.8, 1.8, "#fffdf4");
+      oval(c, -1.8, 2.6, 0.86, 0.86, "#ffd89a");
+    }
+    c.restore();
+  }
+
   function drawCapy(c, pose) {
     c.save();
-    c.translate(60, 98);
-    c.rotate(pose.nod.turn);
-    c.translate(-60, -98 + pose.nod.y);
-    ear(c, 27, pose.ears.left);
-    ear(c, 93, pose.ears.right);
-    c.fillStyle = "#b58a5a";
-    roundRect(c, 16, 24, 88, 82, 30);
-    c.fill();
-    c.fillStyle = "#9a7047";
-    roundRect(c, 30, 60, 60, 46, 22);
-    c.fill();
-    c.fillStyle = "#3b2a1e";
-    roundRect(c, 40, 63, 40, 16, 8);
-    c.fill();
-    oval(c, 50, 71, 3, 2.2, "#5b4532");
-    oval(c, 70, 71, 3, 2.2, "#5b4532");
-    c.strokeStyle = "#3b2a1e";
-    c.lineWidth = 3;
     c.lineCap = "round";
+    c.translate(60, 82);
+    c.rotate(pose.turn);
+    c.translate(-60, -82);
+    ear(c, 30, -0.19 + pose.ears.left);
+    ear(c, 90, 0.19 + pose.ears.right);
+
+    // Soft cheeks, with moonlight catching the top of the coat.
+    var fur = c.createRadialGradient(67, 28, 2, 60, 57, 54);
+    fur.addColorStop(0, "#efbb82");
+    fur.addColorStop(0.57, "#dca46c");
+    fur.addColorStop(1, "#b87746");
+    c.fillStyle = fur;
     c.beginPath();
-    c.moveTo(52, 91);
-    c.quadraticCurveTo(60, 96, 68, 91);
-    c.stroke();
-    [35, 85].forEach(function (x) {
-      if (pose.asleep) {
-        // Shut eyes: two small arcs, drawn like the mouth.
-        c.strokeStyle = "#2a1c12";
-        c.lineWidth = 2.2;
-        c.beginPath();
-        c.moveTo(x - 4.5, 50);
-        c.quadraticCurveTo(x, 54, x + 4.5, 50);
-        c.stroke();
-        return;
-      }
-      oval(c, x + pose.look.x, 50 + pose.look.y, 4, 4, "#2a1c12");
-      oval(c, x + 1.4 + pose.look.x, 48.6 + pose.look.y, 1.3, 1.3, "#fff");
-      if (pose.lid > 0.01) {
-        c.fillStyle = "#b58a5a";
-        roundRect(c, x - 6, 43, 12, Math.max(0.5, 12 * pose.lid), Math.min(6, 6 * pose.lid));
-        c.fill();
-      }
-      if (pose.lid > 0.55) {
-        // At the bottom of a blink the lashes show, so a still frame reads as shut eyes, not as none.
-        c.globalAlpha = (pose.lid - 0.55) / 0.45;
-        c.strokeStyle = "#2a1c12";
-        c.lineWidth = 2;
-        c.beginPath();
-        c.moveTo(x - 4, 51);
-        c.quadraticCurveTo(x, 53.5, x + 4, 51);
-        c.stroke();
-        c.globalAlpha = 1;
-      }
+    c.moveTo(60, 26);
+    c.bezierCurveTo(89, 26, 103, 41, 107, 71);
+    c.bezierCurveTo(111, 101, 89, 109, 60, 109);
+    c.bezierCurveTo(31, 109, 9, 101, 13, 71);
+    c.bezierCurveTo(17, 41, 31, 26, 60, 26);
+    c.fill();
+    arc(c, 73, 28, 90, 31, 98, 46, "#ffcf90", 1.5);
+    mandarin(c, pose.sway);
+    [32, 88].forEach(function (x) {
+      oval(c, x, 67, 8.5, 4.5, "rgba(244,124,106,.72)");
+      arc(c, x - 3, 68, x - 2, 67, x - 1, 66, "#ffb28b", 1.3);
+      arc(c, x + 1, 68, x + 2, 67, x + 3, 66, "#ffb28b", 1.3);
+      eye(c, x, pose);
     });
+
+    c.translate(pose.look.x * 0.65, pose.look.y * 0.7);
+    var muzzle = c.createLinearGradient(60, 58, 60, 100);
+    muzzle.addColorStop(0, "#ffdcaa");
+    muzzle.addColorStop(1, "#ecb981");
+    softBox(c, 33, 57, 54, 50, 22, muzzle);
+    softBox(c, 42, 60, 36, 16, 8, "#492b20");
+    arc(c, 54, 63, 60, 62.5, 66, 63, "#90604a", 1.6);
+    oval(c, 50, 69, 2.7, 2.1, "#231712");
+    oval(c, 70, 69, 2.7, 2.1, "#231712");
+    [43, 77].forEach(function (x) {
+      oval(c, x, 82, 1.1, 1.1, "#cc8e5b");
+      oval(c, x - 2.5, 86, 1, 1, "#cc8e5b");
+      oval(c, x + 2.5, 86, 1, 1, "#cc8e5b");
+    });
+    if (pose.talk > 0.1) {
+      c.fillStyle = "#43251b";
+      c.beginPath();
+      c.moveTo(52, 83);
+      c.quadraticCurveTo(60, 89 + 10 * pose.talk, 68, 83);
+      c.quadraticCurveTo(60, 89 - 4 * pose.talk, 52, 83);
+      c.fill();
+      oval(c, 60, 86 + pose.talk * 2.4, 3.7, pose.talk * 1.4, "#ef8d82");
+    }
+    arc(c, 52, 83, 60, 89 - 4 * pose.talk, 68, 83, "#43251b", 2.5);
     c.restore();
   }
 
@@ -544,12 +597,15 @@
       if (t >= twitch.nextRight) { twitch.right = t; twitch.nextRight = t + 8 + ((t * 5.7) % 5); }
     }
     var speaking = mood === "speaking" && !reduced.matches;
+    var talk = speaking ? Math.pow(Math.sin(t * 8), 2) : 0;
     var thinking = mood === "thinking";
     return {
       asleep: asleep,
       lid: lid,
       look: thinking ? { x: -1, y: -1.7 } : { x: 0, y: 0 }, // up at the tree
-      nod: speaking ? { y: (Math.sin(t * 4.5) * 0.5 + 0.5) * 2.6, turn: Math.sin(t * 4.5) * -0.032 } : { y: 0, turn: 0 },
+      talk: talk,
+      turn: turn,
+      sway: reduced.matches ? 0 : -turn * 0.65 + Math.sin(t * 2.25) * 0.085,
       ears: { left: flick(twitch.left), right: -flick(twitch.right) },
     };
   }
@@ -563,6 +619,13 @@
     gain += (target.gain - gain) * ease;
     tempo += (target.tempo - tempo) * ease;
     if (blinkFor > 0) blinkFor = Math.max(0, blinkFor - dt);
+    // Ease into a curious tilt while thinking, and nod gently when speaking.
+    var tilt = mood === "thinking" ? -0.115 : 0;
+    if (!reduced.matches) {
+      tilt += Math.sin(clock * 1.35) * 0.036;
+      if (mood === "speaking") tilt += Math.sin(clock * 4.5) * 0.028;
+    }
+    turn += (tilt - turn) * (reduced.matches ? 1 : 1 - Math.exp(-dt * 6));
 
     var count = flies.length;
     if (!count) return;
@@ -683,7 +746,13 @@
     var s = capy.s;
     var k = s / 120;
     var asleep = mood === "asleep";
-    var bob = reduced.matches ? 0 : Math.sin(t * (asleep ? 0.9 : 1.5)) * s * 0.008;
+    var bob = 0;
+    if (!reduced.matches) {
+      bob = Math.sin(t * (asleep ? 1.1 : 1.95)) * s * 0.024;
+      // Keep the little hop visible even for replies which arrive all at once.
+      var age = (t - replyAt) / 0.65;
+      if (age < 1) bob -= Math.sin(age * Math.PI) * s * 0.046;
+    }
     var px = Math.ceil(s * dpr);
     if (capySprite.width !== px) capySprite.width = capySprite.height = px;
     capyContext.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
@@ -710,7 +779,7 @@
 
     // Capy upside down in the water: thin strips, each pushed sideways by the ripple.
     var depth = s * 0.44;
-    var strip = Math.max(1.5, 2 * u);
+    var strip = Math.ceil(Math.max(1.5, 2 * u) * dpr) / dpr;
     var taken = (strip / 0.58) * dpr;
     for (var y = 0; y < depth; y += strip) {
       var from = (cut - y / 0.58) * dpr - taken; // the rows of the drawing that this strip mirrors
@@ -718,7 +787,7 @@
       var fade = 1 - y / depth;
       c.globalAlpha = 0.3 * fade * fade;
       var push = reduced.matches ? 0 : Math.sin((y * 0.33) / u + t * 1.9) * (0.8 + y * 0.05) * u;
-      c.drawImage(capySprite, 0, from, px, taken, left + push, water + y, s, strip + 0.6);
+      c.drawImage(capySprite, 0, from, px, taken, left + push, Math.round(water * dpr) / dpr + y, s, strip);
     }
 
     // Above the water as drawn; below it, seen through the water.
@@ -789,6 +858,7 @@
   window.AskScene = {
     mood: function (name) {
       if (!MOODS[name] || name === mood) return;
+      if (name === "speaking" && !reduced.matches) replyAt = clock;
       mood = name;
       if (reduced.matches) still();
     },

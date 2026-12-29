@@ -19,6 +19,7 @@
   var input = $("question");
   var askButton = $("ask");
   var statusLine = $("status");
+  var cards = window.questionCards(renderStarters);
   var notice = $("notice");
 
   // First paint comes from the copy shipped with the page (site.js); the engine's copy replaces it.
@@ -30,7 +31,7 @@
       headline: function (mascot, first) { return "Ask " + mascot + " about " + first + "."; },
       scene: function (mascot) { return mascot + " the capybara soaking in a river at night while fireflies gather in the tree above"; },
       placeholder: function (first) { return "Ask Capy in English or Chinese"; },
-      placeholderShort: function (first) { return "Ask about " + first; },
+      placeholderShort: function (first) { return "Ask Capy"; },
       questionLabel: "Your question",
       ask: "Ask", stop: "Stop", askLabel: "Ask the question", stopLabel: "Stop the answer",
       restart: "New conversation", restartShort: "New chat", restartLabel: "Start a new conversation",
@@ -40,13 +41,12 @@
       voiceNone: "This device has no voice to read with, so reading aloud is off.",
       portfolio: "Portfolio", explore: "Explore the portfolio",
       brandLabel: function (name) { return name + ": back to the portfolio"; },
-      startersLabel: "Questions to start with",
       waking: function (mascot) { return mascot + " is connecting…"; },
       wakingTurn: function (mascot) { return mascot + " is waking up…"; },
       thinking: function (mascot) { return mascot + " is thinking…"; },
       unreachable: "Live chat is unavailable. Prepared answers still work.",
       retry: "Reconnect",
-      prepared: "Prepared answer from WenJun’s portfolio.",
+      prepared: "Prepared answer from Wen Jun’s portfolio.",
       related: "Live answer unavailable. This prepared answer covers a related topic.",
       choices: "I don’t have a prepared answer for that question. Try one of these instead, or come back later for a live answer.",
       tooLong: function (n) { return "Keep questions under " + n + " characters."; },
@@ -58,7 +58,7 @@
       errors: {
         rate: "Please wait a minute before asking another live question.",
         site_limit: "We’ve reached today’s budget for live answers. I’ll use prepared answers where I can.",
-        visitor_limit: "You’ve used today’s live questions. WenJun covers the API costs to keep this demo free. I’ll use prepared answers where I can.",
+        visitor_limit: "You’ve used today’s live questions. Wen Jun covers the API costs to keep this demo free. I’ll use prepared answers where I can.",
         model: "The assistant is having trouble right now. Please try again in a moment.",
       },
     },
@@ -67,7 +67,7 @@
       headline: function (mascot, first) { return "想了解 " + first + "？问问 " + mascot + "。"; },
       scene: function (mascot) { return "水豚 " + mascot + " 夜里泡在河中，萤火虫聚在上方的树上"; },
       placeholder: function (first) { return "用中文或英文问问 Capy"; },
-      placeholderShort: function (first) { return "问问 " + first + " 的事"; },
+      placeholderShort: function (first) { return "问问 Capy"; },
       questionLabel: "你的问题",
       ask: "提问", stop: "停止", askLabel: "提交问题", stopLabel: "停止回答",
       restart: "新对话", restartShort: "新对话", restartLabel: "开始新对话",
@@ -77,13 +77,12 @@
       voiceNone: "这台设备没有可用的朗读语音，朗读已关闭。",
       portfolio: "作品集", explore: "浏览作品集",
       brandLabel: function (name) { return name + "：返回作品集"; },
-      startersLabel: "可以先问这些问题",
       waking: function (mascot) { return mascot + " 正在连接…"; },
       wakingTurn: function (mascot) { return mascot + " 正在醒来…"; },
       thinking: function (mascot) { return mascot + " 正在思考…"; },
       unreachable: "实时问答暂时不可用，仍可查看预设回答。",
       retry: "重新连接",
-      prepared: "来自 WenJun 作品集的预设回答。",
+      prepared: "来自 Wen Jun 作品集的预设回答。",
       related: "暂时无法实时回答，以下是相关主题的预设回答。",
       choices: "我还没有为这个问题准备答案。可以先选择以下问题，或稍后再来实时提问。",
       tooLong: function (n) { return "问题请控制在 " + n + " 个字符以内。"; },
@@ -95,7 +94,7 @@
       errors: {
         rate: "短时间内提问太多了，请稍等一分钟再试。",
         site_limit: "今天的实时问答预算已用完。接下来我会尽量用预设回答。",
-        visitor_limit: "你今天的实时提问次数已用完。WenJun 自费承担 API 费用，让大家免费体验。接下来我会尽量用预设回答。",
+        visitor_limit: "你今天的实时提问次数已用完。Wen Jun 自费承担 API 费用，让大家免费体验。接下来我会尽量用预设回答。",
         model: "助手暂时出了点问题，请稍后再试。",
       },
     },
@@ -189,13 +188,12 @@
     $("rules").textContent = intro[1];
     $("rules").hidden = !intro[1];
     $("scene").setAttribute("aria-label", T.scene(who.mascot));
-    $("owner-name").textContent = site.name || "";
-    $("owner-full").textContent = site.name || "";
+    $("owner-name").textContent = who.first;
+    $("owner-full").textContent = who.first;
     $("owner-tagline").textContent = tr.tagline || site.tagline || "";
-    $("brand").setAttribute("aria-label", T.brandLabel(site.name || who.first));
+    $("brand").setAttribute("aria-label", T.brandLabel(who.first));
     $("disclosure").textContent = tr.disclosure || site.disclosure || "";
     $("question-label").textContent = T.questionLabel;
-    $("starters-label").textContent = T.startersLabel;
     $("portfolio-link").textContent = T.portfolio;
     $("explore").textContent = T.explore;
     $("restart-long").textContent = T.restart;
@@ -224,28 +222,29 @@
       links.appendChild(a);
     });
 
-    renderStarters(tr.suggestions && tr.suggestions.length ? tr.suggestions : site.suggestions || []);
+    cards.translate(lang, tr.suggestions && tr.suggestions.length ? tr.suggestions : site.suggestions);
     showEngine();
   }
 
   // On a phone the question box shares its row with two buttons once a conversation has started.
-  var narrow = window.matchMedia("(max-width: 560px)");
+  var narrow = window.matchMedia("(max-width: 560px), (min-width: 980px) and (max-width: 1160px)");
   function showPlaceholder() {
     var first = names().first;
     var tight = narrow.matches && document.body.classList.contains("is-chatting");
-    input.placeholder = tight ? T.placeholderShort(first) : T.placeholder(first);
+    input.placeholder = tight ? T.placeholderShort(first) : narrow.matches && lang === "en" ? "Ask a question" : T.placeholder(first);
+    resizeInput();
   }
   if (narrow.addEventListener) narrow.addEventListener("change", showPlaceholder);
 
-  function renderStarters(questions, list) {
-    list = list || $("starters");
+  function renderStarters(list, questions) {
     list.replaceChildren();
     questions.forEach(function (text) {
       var item = el("li");
       var button = el("button", "starter");
       button.type = "button";
       button.appendChild(el("span", "", text));
-      button.addEventListener("click", function () { ask(text); });
+      button.disabled = busy;
+      button.addEventListener("click", function () { ask(text, true); });
       item.appendChild(button);
       list.appendChild(item);
     });
@@ -572,6 +571,8 @@
 
   function setBusy(value) {
     busy = value;
+    $("restart").disabled = value;
+    document.querySelectorAll(".starter").forEach(function (button) { button.disabled = value; });
     document.body.classList.toggle("is-busy", value);
     askButton.textContent = value ? T.stop : T.ask;
     askButton.setAttribute("aria-label", value ? T.stopLabel : T.askLabel);
@@ -661,7 +662,11 @@
       paintPrepared(view, item, false);
       localTurns.push({ question: item.question, after: entry.after || "" });
     });
-    if (localTurns.length) setChatting(true);
+    if (localTurns.length) {
+      setChatting(true);
+      cards.update();
+      scrollToEnd();
+    }
   }
 
   // The server has no record of a prepared turn. Give the next live question just
@@ -692,7 +697,7 @@
       voice.hear(statusLine.textContent + " " + item.answer, true);
     } else {
       var list = el("ul", "starters");
-      renderStarters(prepared.questions(lang), list);
+      renderStarters(list, prepared.questions(lang));
       view.body.classList.remove("is-error", "is-waiting");
       view.body.removeAttribute("aria-busy");
       view.body.replaceChildren(el("p", "", T.choices), list);
@@ -716,7 +721,7 @@
     });
   }
 
-  async function ask(question) {
+  async function ask(question, fromCard) {
     question = window.publicChatText(question.trim());
     if (!question || busy) return;
     var limit = site.max_message_chars || 1000;
@@ -728,7 +733,8 @@
     }
     setChatting(true);
     var view = buildTurn(question);
-    input.value = "";
+    cards.update();
+    if (!fromCard) input.value = "";
     resizeInput();
     scrollToEnd();
     voice.begin();
@@ -849,6 +855,7 @@
       showError(view, T.droppedEarly);
     }
     // A manual Stop should stay stopped. An incomplete stream is never a complete answer.
+    var atEnd = nearBottom();
     if (prepared && !stopped && (failed || !finished)) {
       voice.stop();
       offerPrepared(view, question, failed ? view.body.textContent : T.cutOff);
@@ -872,7 +879,8 @@
     controller = null;
     setBusy(false);
     setPhase("idle"); // if the answer is still being read aloud, Capy nods until that ends
-    if (window.matchMedia("(pointer: fine)").matches) input.focus();
+    if (atEnd) scrollToEnd();
+    if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
   }
 
   $("composer").addEventListener("submit", function (event) {
@@ -906,9 +914,10 @@
     lastLiveId = "";
     keep("sessionStorage", "askwj_prepared", "");
     transcript.replaceChildren();
+    cards.reset();
     setChatting(false);
     window.scrollTo({ top: 0 });
-    if (window.matchMedia("(pointer: fine)").matches) input.focus();
+    if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
   });
 
   // A reload or a return visit shows the conversation so far (the engine only returns this visitor's own).
@@ -952,6 +961,7 @@
           skipLocal(lastLiveId);
         });
         if (!cursor && transcript.lastElementChild.dataset.source !== "prepared") lastPrepared = null;
+        cards.update();
         if (atEnd) scrollToEnd();
       })
       .catch(function () {});
