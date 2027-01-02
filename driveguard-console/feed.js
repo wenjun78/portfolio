@@ -62,6 +62,9 @@
   }
   window.driveguardFeed = {ready, json};
 
+  // Embedded summaries update on page load. Never reload a visitor’s portfolio tab.
+  if (document.currentScript.dataset?.embed !== undefined) return;
+
   // Re-check open overviews without interrupting someone working through a drive or a prediction.
   let checked = Date.now();
   async function refresh() {

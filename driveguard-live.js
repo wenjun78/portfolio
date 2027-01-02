@@ -1,6 +1,7 @@
 // Use the same public snapshot as the fleet console on both hosts.
 (() => {
-  const {json} = window.driveguardFeed;
+  const {ready, json} = window.driveguardFeed || {};
+  if (!ready) return;
   const EPOCH = Date.UTC(1970, 0, 1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dmy = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
@@ -52,8 +53,8 @@
       out["data.drives"] = int(overview.fleet_drives_ever);
       out["data.failures"] = int(overview.fleet_failed_ever);
       out["data.scored_per_day"] = int(overview.drives_scored);
+      out["data.alerts"] = int(overview.alerts);
       if (overview.as_of) out["data.as_of"] = dmy(new Date(overview.as_of + "T00:00:00Z"));
-      if (overview.generated_at) out["data.exported"] = dmy(new Date(overview.generated_at));
       const mat = (overview.matured || []).map((x) => x.recall_at_budget).filter((x) => x != null).map(Number);
       if (mat.length) {
         const s = mat.slice().sort((a, b) => a - b);
@@ -66,14 +67,19 @@
 
   const els = document.querySelectorAll("[data-dg]");
   if (!els.length || !window.fetch) return;
-  const get = f => json(f).catch(() => null);
-  Promise.all([get("model.json"), get("overview.json")]).then(([model, overview]) => {
-    if (!model) return;
+  ready.then(async ({sha, manifest}) => {
+    // The console's offline bundle can predate the snapshot printed in the HTML.
+    if (!sha || manifest.as_of < "2025-03-04") return;
+    const [model, overview] = await Promise.all([json("model.json"), json("overview.json")]);
+    const {drives_scored: scored, alerts} = overview;
+    if (!Number.isInteger(scored) || !Number.isInteger(alerts) ||
+        scored <= 0 || alerts < 0 || alerts > scored) return;
     const v = values(model, overview);
+    v["data.source"] = "Verified export";
+    v["data.exported"] = dmy(new Date(manifest.generated_at));
     els.forEach((el) => {
       const val = v[el.dataset.dg];
       if (val != null && val !== "" && el.textContent !== val) el.textContent = val;
     });
-    document.querySelectorAll("[data-dg-live]").forEach((el) => (el.hidden = false));
-  });
+  }).catch(() => { /* Keep the dated figures in the HTML if the feed is unavailable. */ });
 })();
