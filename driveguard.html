@@ -9,10 +9,10 @@
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102018">
-<meta name="description" content="DriveGuard ranks hard drives for inspection. In a 90-day test, median warning time for detected failures was 18 days with XGBoost and 8 days with a SMART rule.">
+<meta name="description" content="In a 90-day test, DriveGuard’s XGBoost model flagged 70.8% of failing drives vs 5% for a simple SMART rule, with 18 days’ median warning for detected failures.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="DriveGuard — ML Engineering Case Study | Wen Jun Lau">
-<meta property="og:description" content="For failures each method detected, XGBoost gave a median of 18 days’ warning versus 8 days for a SMART rule at the same daily alert limit.">
+<meta property="og:description" content="In a 90-day test, DriveGuard’s XGBoost model flagged 70.8% of failing drives vs 5% for a simple SMART rule, with 18 days’ median warning for detected failures.">
 <title>DriveGuard — ML Engineering Case Study | Wen Jun Lau</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,14 +37,14 @@ main section{padding:65px 0}.section-label{color:#56804b;margin-bottom:14px}h2{f
 <header class="hero"><div class="wrap">
 <p class="kicker">Signature build / End-to-end ML engineering on Databricks</p>
 <h1>Drive<em>Guard.</em></h1>
-<p class="lead">Which drives should a storage team inspect first? DriveGuard ranked 33,144 Backblaze drives by risk of failure in the next 30 days. In a 90-day test, XGBoost gave a median of <strong>18 days’ warning</strong> for failures it detected. A SMART rule gave 8 days for the failures it detected. Each could flag up to 0.5% of active drives per day.</p>
+<p class="lead">Which drives should a storage team inspect first? In a 90-day test, XGBoost flagged <strong>70.8% of failing drives</strong> in the 30 days before failure, compared with <strong>5% for a simple SMART rule</strong>. Both could flag 0.5% of active drives per day. For the failures each method detected, XGBoost gave a median of <strong>18 days’ warning</strong> and the rule gave 8 days.</p>
 <p class="replay"><strong>Historical replay · <span data-dg="data.as_of">4 Mar 2025</span></strong><span><span data-dg="data.scored_per_day">31,453</span> drives scored · <span data-dg="data.alerts">158</span> flagged for inspection</span><small><span data-dg="data.source">Saved export</span> · <span data-dg="data.exported">2 Jan 2027</span> UTC</small></p>
 <div class="actions"><a class="button" href="driveguard/" target="_blank" rel="noopener noreferrer">Open fleet console ↗</a><a class="button secondary" href="index.html#work">All projects ↗</a></div>
 <div class="tags"><span class="tag">PySpark · Delta · Unity Catalog</span><span class="tag">MLflow pyfunc · model registry · @champion</span><span class="tag">XGBoost · TreeSHAP reason codes</span><span class="tag">Right-censored labels · time-safe windows</span><span class="tag">Databricks Asset Bundle · serverless jobs</span><span class="tag">PSI drift · matured recall · condition task</span><span class="tag">Fleet console · historical replay</span><span class="tag">34 tests · GitHub Actions</span></div>
 </div></header>
 <main id="content">
 <section><div class="wrap"><p class="section-label">01 / The problem</p><h2>Which drives make the daily inspection list?</h2><p class="intro">A storage team can inspect only so many drives each day. This test gave XGBoost and a simple SMART rule the same daily limit of 0.5% of the active fleet, about 156 drives. The rule flags drives with a nonzero reading on any of five SMART counters and ranks them by the sum of those counters. Both methods use the same dates and 30-day warning window.</p>
-<p class="intro">The version 4 benchmark used a 10% sample of Backblaze Drive Stats from July 2024 to March 2025. Sampling by drive serial number preserved each drive’s history. Of the 366 failures in the full sample, 120 fell in the January–March 2025 test period.</p>
+<p class="intro">The version 4 benchmark used a 10% sample of Backblaze Drive Stats covering 33,144 drives from July 2024 to March 2025. Sampling by drive serial number preserved each drive’s history. Of the 366 failures in the full sample, 120 fell in the January–March 2025 test period.</p>
 <div class="grid">
 <div class="feature"><span class="number">01 / LABEL</span><h3>Fails within 30 days, censoring respected</h3><p>A drive-day is positive if the recorded failure lies in the next 30 days, and negative only when the drive is <em>observed</em> surviving the whole window. Drives that leave the fleet or hit the end of the data before the window closes are censored — kept for scoring, excluded from training and metrics — instead of being labelled healthy. The failure-day row itself is the outcome, not a decision point, and is excluded too.</p></div>
 <div class="feature"><span class="number">02 / FEATURES</span><h3>A function of the past only</h3><p>Rolling deltas, non-zero-day counts and extremes of the key counters over 7 and 30 <em>calendar</em> days (range frames on the day number, because drives have gaps and row-count windows silently change meaning), power-on hours, temperature, workload and wear counters, model and capacity. No feature grows with calendar time. A test deletes the future and asserts every feature is unchanged.</p></div>
@@ -55,7 +55,7 @@ main section{padding:65px 0}.section-label{color:#56804b;margin-bottom:14px}h2{f
 </div></section>
 <section><div class="wrap"><p class="section-label">03 / Evidence</p><h2>Published model results</h2><p class="intro">This table follows the most recently published model in Unity Catalog, <code>driveguard_failure_30d</code> v<span data-dg="champion.version">4</span>. The opening results refer to the version 4 benchmark. Training ended on <span data-dg="split.train_end">2 Sep 2024</span>. Validation ran from <span data-dg="split.val_start">3 Oct 2024</span> to <span data-dg="split.val_end">1 Dec 2024</span>. The <span data-dg="split.test_days">90</span>-day test ran from <span data-dg="split.test_start">1 Jan 2025</span> to <span data-dg="split.test_end">31 Mar 2025</span>. A <span data-dg="split.gap">30</span>-day gap separated consecutive periods.</p>
 <div style="overflow-x:auto" role="region" aria-label="DriveGuard model comparison" tabindex="0">
-<table class="table"><thead><tr><th scope="col">Metric</th><th scope="col">XGBoost validation</th><th scope="col">XGBoost test</th><th scope="col">SMART rule test</th></tr></thead><tbody>
+<table class="table"><thead><tr><th scope="col">Metric</th><th scope="col">XGBoost validation</th><th scope="col">XGBoost test</th><th scope="col">Simple SMART rule test</th></tr></thead><tbody>
 <tr><td>PR-AUC</td><td><span data-dg="val.pr_auc">0.145</span></td><td><span data-dg="test.pr_auc">0.184</span></td><td><span data-dg="rule.pr_auc">0.017</span></td></tr>
 <tr><td>ROC-AUC</td><td><span data-dg="val.roc_auc">0.839</span></td><td><span data-dg="test.roc_auc">0.924</span></td><td><span data-dg="rule.roc_auc">0.863</span></td></tr>
 <tr><td>Drive recall @ budget (flagged ≥ once in the 30 d before failure)</td><td><span data-dg="val.drive_recall">57.0</span>%</td><td><span data-dg="test.drive_recall">70.8</span>%</td><td><span data-dg="rule.drive_recall">5.0</span>%</td></tr>

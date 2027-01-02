@@ -153,11 +153,11 @@ window.AskPrepared = (function () {
       match: /\b(?:driveguard|drive failure|failing drives?)\b|硬盘故障/i,
       en: {
         question: "How early did DriveGuard warn?",
-        answer: "In a 90-day held-out test, [DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) gave a median of 18 days’ warning for failures it detected. Daily alerts were capped at 0.5% of drives."
+        answer: "[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) gave a median of 18 days’ warning for failures its XGBoost model detected. In a 90-day test, XGBoost flagged 70.8% of failing drives versus 5% for a simple SMART rule. Both methods could flag 0.5% of active drives each day."
       },
       zh: {
         question: "DriveGuard 能提前多久预警硬盘故障？",
-        answer: "在 90 天的留出测试中，[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 对已识别的故障提前发出预警，预警时间的中位数为 18 天。每天最多对 0.5% 的硬盘发出警报。"
+        answer: "[DriveGuard](https://wenjun78.github.io/portfolio/driveguard/) 的 XGBoost 模型对识别出的故障提前预警，中位数为 18 天。在 90 天的测试中，XGBoost 提前识别了 70.8% 的故障硬盘，简单的 SMART 规则则识别了 5%。两者每天最多可标记 0.5% 的在用硬盘。"
       },
     },
   ];
@@ -271,9 +271,9 @@ window.AskPrepared = (function () {
       "BI Copilot 如何自动生成报告？",
       "报告智能体通过 Agent Card 找到 BI Copilot，再通过 A2A 协议提交六个问题。它根据回复生成销售周报，无需直接访问数据库。"),
     follow("driveguard", "How did DriveGuard compare with SMART?",
-      "In the same 90-day test, DriveGuard’s XGBoost model gave a median 18 days of warning and the SMART rule gave 8, each for the failures it detected. Both could flag up to 0.5% of active drives daily.",
+      "In a 90-day test, XGBoost flagged 70.8% of failing drives in the 30 days before failure, compared with 5% for a simple SMART rule. Median warning time was 18 days for XGBoost and 8 days for the rule, each measured on the failures it detected. Both had the same daily alert limit of 0.5% of active drives.",
       "DriveGuard 和 SMART 规则相比如何？",
-      "在同一组 90 天测试中，针对各自识别出的故障，DriveGuard 的 XGBoost 模型预警时间中位数为 18 天，SMART 规则为 8 天。两者每天最多标记 0.5% 的在用硬盘。"),
+      "在 90 天的测试中，XGBoost 在硬盘发生故障前 30 天内识别出 70.8% 的故障硬盘，简单的 SMART 规则识别出 5%。按各自识别出的故障计算，XGBoost 的预警时间中位数为 18 天，简单规则为 8 天。两者每天最多可标记 0.5% 的在用硬盘。"),
     follow("driveguard", "How does DriveGuard catch up after a pause?",
       "The [fleet console](https://wenjun78.github.io/portfolio/driveguard/) keeps the last verified results while the workflow retries daily. On 2 January 2027 (UTC), a rerun processed 23 missed days. For the 4 March 2025 replay, model v4 flagged 158 of 31,453 drives for inspection.",
       "DriveGuard 暂停后如何补跑？",
